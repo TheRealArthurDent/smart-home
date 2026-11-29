@@ -27,6 +27,16 @@ views:
         show_header_toggle: false
         state_color: true
         entities:
+          - entity: input_boolean.wake_up_workday
+            name: Werktage
+            icon: mdi:alarm
+          - type: conditional
+            conditions:
+              - entity: input_boolean.wake_up_workday
+                state: "on"
+            row:
+              entity: input_datetime.wake_up_time_workday
+              name: Weckzeit
           - entity: input_boolean.wake_up_weekend
             name: Wochenende und Feiertage
             icon: mdi:alarm

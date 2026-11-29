@@ -623,12 +623,12 @@ def wake_up():
 
 
 def test_wake_up_starts_30_minutes_before_the_alarm_time():
-    """Weekends and holidays only for now; Node-RED still wakes on workdays until the workday trigger is added."""
+    """One trigger per alarm: workdays, and weekends with holidays (Node-RED's "Get up, stand up!" is retired)."""
     triggers = {t["id"]: t for t in wake_up()["triggers"]}
     assert triggers == {
         day: {"trigger": "time", "at": {"entity_id": f"input_datetime.wake_up_time_{day}", "offset": "-00:30:00"},
               "id": day}
-        for day in ("weekend",)}
+        for day in ("workday", "weekend")}
 
 
 def test_wake_up_takes_the_alarm_of_workdays_or_of_weekends_and_holidays():
@@ -821,7 +821,8 @@ def test_the_home_dashboard_controls_wake_up_and_shoe_heating():
     assert "custom:" not in text
     used = set(re.findall(r"\b(?:input_boolean|input_datetime|input_number|timer|light|switch|cover)\.[a-z0-9_]+",
                           text)) - {"timer.cancel"}
-    for needed in ("input_boolean.wake_up_weekend", "input_datetime.wake_up_time_weekend",
+    for needed in ("input_boolean.wake_up_workday", "input_datetime.wake_up_time_workday",
+                   "input_boolean.wake_up_weekend", "input_datetime.wake_up_time_weekend",
                    "input_boolean.skip_next_wake_up", "input_boolean.shutter_bedroom_locked",
                    "input_datetime.night_rest", "timer.wake_up_light", "input_number.shoe_heating_duration",
                    "timer.shoe_heating", "switch.bad_on_off_schuhheizung"):
