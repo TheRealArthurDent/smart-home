@@ -1,7 +1,7 @@
 # Wake-up, replacing Node-RED's "Get up, stand up!" (#2).
 # 30 minutes before the alarm time the wake-up light dims up in 30 minutes, holds until sunrise (at least 30
 # minutes), then goes off and the bedroom shutter opens in two steps. Weekends and holidays take the weekend alarm;
-# workdays the workday alarm, which Node-RED still runs for now. Holidays come from the Workday integration, set up
+# workdays the workday alarm. Holidays come from the Workday integration, set up
 # in the UI (Germany, Bavaria, with the Catholic holidays). timer.wake_up_light (helpers.yaml) runs while the light
 # is on.
 
@@ -14,13 +14,12 @@ automation:
   - id: wake_up_start
     alias: Wecken beginnt 30 Minuten vor der Weckzeit
     mode: single
-    # Weekends and holidays only, while Node-RED still wakes on workdays. Its workday twin, once Node-RED stops:
-    #   - trigger: time
-    #     at:
-    #       entity_id: input_datetime.wake_up_time_workday
-    #       offset: "-00:30:00"
-    #     id: workday
     triggers:
+      - trigger: time
+        at:
+          entity_id: input_datetime.wake_up_time_workday
+          offset: "-00:30:00"
+        id: workday
       - trigger: time
         at:
           entity_id: input_datetime.wake_up_time_weekend
