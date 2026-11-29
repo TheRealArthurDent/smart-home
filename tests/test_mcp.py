@@ -12,6 +12,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 INSTANCES = ("testbench", "raspi")
 IMAGE = re.compile(r"ghcr\.io/homeassistant-ai/ha-mcp:\d+\.\d+\.\d+")
+# Claude Code probes a stdio server with `server/discover` and, if no answer comes within a few seconds, falls back
+# to `initialize` on the same process. ha-mcp has latched that process to the 2026-07-28 protocol by then and refuses
+# with -32022 (modelcontextprotocol/python-sdk#3851). Its two PyPI update checks take ~4 s of the start-up, so they
+# are off; the banner goes too.
+FAST_START = ["HA_MCP_DISABLE_UPDATE_CHECK=1", "FASTMCP_CHECK_FOR_UPDATES=off", "FASTMCP_SHOW_SERVER_BANNER=false"]
 
 
 def servers():
@@ -50,7 +55,7 @@ def test_tokens_urls_and_ca_come_from_the_environment():
         args = server["args"]
         # Passed by name only: the values stay out of the command line (ps, logs)
         assert sorted(option_values(args, "-e")) == sorted(
-            ["HOMEASSISTANT_URL", "HOMEASSISTANT_TOKEN", "SSL_CERT_FILE=/etc/ha-mcp/root-ca.pem"])
+            ["HOMEASSISTANT_URL", "HOMEASSISTANT_TOKEN", "SSL_CERT_FILE=/etc/ha-mcp/root-ca.pem", *FAST_START])
         assert "${HA_CA_FILE}:/etc/ha-mcp/root-ca.pem:ro" in option_values(args, "-v")
         assert "TOKEN}" not in " ".join(args)
 
@@ -61,8 +66,8 @@ def test_the_containers_are_hardened():
         for flag in ("--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges:true"):
             assert flag in args, name
         assert "/tmp" in option_values(args, "--tmpfs"), name
-        # Named, so `docker ps` tells the instances apart
-        assert option_values(args, "--name") == [name.replace("ha-", "ha-mcp-", 1)], name
+        # No fixed name: a second Claude session would fail with a name conflict while the first one's container runs
+        assert option_values(args, "--name") == [], name
         # ha-mcp keeps its settings and backups in ~/.ha-mcp
         assert f"{name.replace('ha-', 'ha-mcp-')}:/home/mcpuser/.ha-mcp" in option_values(args, "-v"), name
 
