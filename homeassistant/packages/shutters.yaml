@@ -10,6 +10,9 @@ script:
     alias: Rollladen automatisch bewegen
     description: Bewegt einen Rollladen, außer er ist gesperrt oder wurde von Hand bewegt (dann nur mit Vorrang).
     mode: parallel
+    # Runs for every automatic move; the default of 5 traces is gone within hours
+    trace:
+      stored_traces: 50
     fields:
       shutter:
         name: Rollladen
@@ -53,7 +56,9 @@ script:
         {%- set current = state_attr(cover, 'current_position') -%}
         {%- if is_state('input_boolean.shutter_' ~ shutter ~ '_locked', 'on') -%} locked
         {%- elif current is none -%} unavailable
-        {%- elif current | int == wanted -%} there
+        {#- The Shellies report the position only once a run ends: a moving shutter is never already there -#}
+        {%- elif current | int == wanted and not is_state(cover, 'opening') and not is_state(cover, 'closing') -%}
+          there
         {%- elif shutter == 'terrace' and wanted < current | int
              and is_state('binary_sensor.wohnzimmer_openclose_terrace', 'on') -%} door_open
         {%- elif override | default(false) or (current | int - states(target_helper) | int(-100)) | abs <= 2 -%} move

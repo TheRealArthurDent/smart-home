@@ -868,8 +868,10 @@ def shutter_move():
     return package("shutters")["script"]["shutter_move"]
 
 
-def shutter_decision(shutter, position, current, target, locked=False, override=False, door_open=False):
-    """What shutter_move does: its wanted position and decision, rendered like Home Assistant would."""
+def shutter_decision(shutter, position, current, target, locked=False, override=False, door_open=False,
+                     moving=None):
+    """What shutter_move does: its wanted position and decision, rendered like Home Assistant would; moving is the
+    cover's state while it runs (opening or closing)."""
     script = shutter_move()
     # Home Assistant passes a field only when the call sets it; its default only fills the UI
     variables = {"shutter": shutter, "position": position}
@@ -877,7 +879,8 @@ def shutter_decision(shutter, position, current, target, locked=False, override=
         variables["override"] = True
     states = {f"input_number.shutter_{shutter}_target": str(target),
               f"input_boolean.shutter_{shutter}_locked": "on" if locked else "off",
-              TERRACE_DOOR: "on" if door_open else "off"}
+              TERRACE_DOOR: "on" if door_open else "off",
+              COVERS[shutter]: moving or ("closed" if current == 0 else "open")}
     context = dict(variables, states=lambda entity: states.get(entity, "unknown"), is_state=is_state_of(states),
                    state_attr=lambda entity, attribute: current if attribute == "current_position" else None)
     for name in ("cover", "target_helper", "wanted", "decision"):
@@ -916,6 +919,22 @@ def test_the_terrace_shutter_does_not_close_while_the_door_is_open():
     assert shutter_decision("terrace", "half_open", current=100, target=100, door_open=True)[1] == "door_open"
     assert shutter_decision("terrace", "open", current=40, target=40, door_open=True)[1] == "move"
     assert shutter_decision("garden", "half_open", current=100, target=100, door_open=True)[1] == "move"
+
+
+def test_a_moving_shutter_is_never_already_there():
+    """The Shellies report the position only once a run ends: a shutter closing from 100 still says 100, so opening
+    it again (the terrace door opened right after closing it) must not take it as already open."""
+    assert shutter_decision("terrace", "open", current=100, target=40, override=True, moving="closing")[1] == "move"
+    assert shutter_decision("kitchen", "closed", current=0, target=0, override=True, moving="opening")[1] == "move"
+    assert shutter_decision("kitchen", "closed", current=0, target=0, moving="opening")[1] == "move"
+    assert shutter_decision("kitchen", "closed", current=0, target=0, locked=True, moving="opening")[1] == "locked"
+    assert shutter_decision("terrace", "half_open", current=100, target=100, door_open=True,
+                            moving="opening")[1] == "door_open"
+
+
+def test_shutter_move_keeps_enough_traces_to_look_back_a_day():
+    """It runs for every automatic move, so the default of 5 traces is gone within hours."""
+    assert shutter_move()["trace"]["stored_traces"] >= 50
 
 
 def test_shutter_move_acts_on_its_decision():
