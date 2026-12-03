@@ -25,10 +25,10 @@ same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure s
   with the Compose labels and runs `restic-restore --runner oneoff clean-slate smart-home`. It restores only when
   all of them are empty and writes `/var/lib/restic-restore/smart-home.done`; `-e skip_smart_home_restore=true`
   only writes the marker. A new volume in `docker-compose.yaml` goes into that list or `tests/test_restore_volumes.py`.
-  `smart-home` joins infrastructure's `stack_backup_stacks` only after this ran on raspi.
+  `smart-home` is in infrastructure's `resticprofile_backup_stacks`, so backups wait for this marker.
 
-Open plans: #1 (clean-slate restore from the restic backup), #2 (migration from ioBroker and Node-RED to Home
-Assistant, with MCP servers as sub-issues), #3 (voice commands, after #2) and #7 (deployment from bash to Ansible).
+Open plans: #2 (migration from ioBroker and Node-RED to Home Assistant, with MCP servers as sub-issues) and #3
+(voice commands, after #2).
 Check the open issues before changing an affected area, and reference them in commits.
 
 The repo was recreated on 2026-10-21 with a cleaned history. Issues and PRs from before that live in the private
@@ -76,7 +76,7 @@ Always pass `--limit <host>` to `ansible-playbook`; `deploy.yaml` refuses to run
 A `PreToolUse` hook (`.claude/hooks/guard.py`, tests in `tests/test_guard_hook.py`) blocks the risky actions for
 Claude: `ansible-playbook` against raspi or without `--limit`, ssh/scp/rsync to raspi, pushes to `main`, force
 pushes, PR merges, `git add -f`, committing or printing `.env` files, and edits to the hook and settings
-themselves. (Its rules for the deleted `deploy.sh` and `setup_and_run.sh` are dead and can go.)
+themselves.
 Don't work around a block; give the user the command or the proposed change instead.
 
 ## Secrets
@@ -104,8 +104,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/
 .venv/bin/pre-commit run --all-files                    # whitespace, YAML, gitleaks, renovate config, actionlint
 ```
 
-When writing or changing the Ansible role, follow infrastructure's `ansible-role` skill
-(`.claude/skills/ansible-role/SKILL.md` there): FQCN, `no_log`, idempotence, a `verify.yaml` check per change.
+When writing or changing the Ansible role, follow the shared `ansible-role` skill
+(installed from homelab-engineering): FQCN, `no_log`, idempotence, a `verify.yaml` check per change.
 
 CI runs on every PR: unit tests (`tests.yaml`), Ansible lint and Molecule (`ansible.yaml`), Grafana dashboard lint,
 codespell, zizmor (`zizmor.yaml`, workflow lint in the version of its pre-commit hook) and reviewdog (misspell,
