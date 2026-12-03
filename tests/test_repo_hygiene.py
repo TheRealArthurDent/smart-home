@@ -60,7 +60,8 @@ def test_workflows_use_no_repository_secrets():
     offenders = [
         f"{workflow.name}: {secret}"
         for workflow in workflows
-        for secret in re.findall(r"secrets\.(\w+)", workflow.read_text())
+        # Inside ${{ }} only: a file called secrets.yaml is no repository secret
+        for secret in re.findall(r"\$\{\{[^}]*\bsecrets\.(\w+)", workflow.read_text())
         if secret != "GITHUB_TOKEN"
     ]
     assert offenders == []

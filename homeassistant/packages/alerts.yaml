@@ -1,10 +1,10 @@
 # Alerts to Discord (#2), next to Grafana's: devices unreachable for 10 minutes and batteries below 20 %, each with an
 # all-clear when it is over. The lists come from the device status sensors (devices.yaml); an automation reports what
-# joined or left a list. The webhook URL holds its token, so it comes from the env file infrastructure renders.
+# joined or left a list. The webhook URL holds its token, so it comes from the secrets.yaml infrastructure renders.
 
 rest_command:
   discord_message:
-    url: !env_var HOMEASSISTANT_DISCORD_WEBHOOK_URL
+    url: !secret discord_webhook_url
     method: post
     content_type: application/json
     payload: "{{ {'content': message} | to_json }}"

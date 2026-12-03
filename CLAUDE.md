@@ -81,15 +81,16 @@ Don't work around a block; give the user the command or the proposed change inst
 
 ## Secrets
 
-The stack's passwords (InfluxDB, Grafana, Mosquitto, deCONZ VNC, Redis ports) live in KeePass and reach the Pi as
-`/etc/docker/smart-home/.env` through infrastructure's `secrets` role. Compose passes them to the containers; the
-`smart_home` role derives the Mosquitto password file from them, one line per user (tasks handling it need
-`no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in the log). Never commit a `.env` file, never read or print one, and
-never put secret values into config files in this repo; reference `${VAR}` from the env file instead. A new key
-goes into `setup/.env.example` here and into infrastructure's `secrets` role and KeePass lookups.
-Passwords may hold `$`, quotes, `\`, `#` and blanks: infrastructure writes every value double-quoted for Compose
-(`dotenv_quote`), and the role reads a value only through its `dotenv_value` filter, which reads it exactly as Compose
-does (`tests/test_dotenv_filter.py` checks it against `docker compose config`), never with a plain regex.
+The stack's passwords live in KeePass and reach the Pi through infrastructure's `secrets` role, as files in
+`/etc/docker/smart-home/secrets/` (homelab-security#1): deCONZ reads its VNC password through
+`DECONZ_VNC_PASSWORD_FILE`, Home Assistant its `!secret` values from the `secrets.yaml` mounted into `/config`, and the
+`smart_home` role derives the Mosquitto password file from `mosquitto_password` and `mosquitto_homeassistant_password`,
+one line per user (tasks handling them need `no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in
+the log). A file holds the value as it is: no interpolation, no quoting. `tests/test_secret_files.py` checks the
+wiring. Only what leaves with ioBroker (#2) is still in `/etc/docker/smart-home/.env` (InfluxDB, Grafana, Telegraf's
+Mosquitto password, Redis ports; keys in `setup/.env.example`). Never commit a `.env` file, never read or print one,
+and never put secret values into config files in this repo. A new secret becomes a file in infrastructure's `secrets`
+role (and its KeePass lookup) and goes into `smart_home_secret_files` here.
 
 ## Commands
 

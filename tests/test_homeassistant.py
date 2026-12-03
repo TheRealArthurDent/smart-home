@@ -69,6 +69,8 @@ def test_ui_state_lives_in_a_volume_and_the_repo_config_is_read_only():
         "./homeassistant/custom_templates:/config/custom_templates:ro",
         "./homeassistant-virtual:/config/virtual:ro",
         "./homeassistant-real:/config/real:ro",
+        # !secret values, written by infrastructure's secrets role
+        "/etc/docker/smart-home/secrets/homeassistant_secrets.yaml:/config/secrets.yaml:ro",
     ]
     assert "homeassistant-config" in compose()["volumes"]
 
@@ -128,13 +130,12 @@ def test_configuration_holds_no_private_data():
 
 
 def test_home_assistant_has_its_own_mosquitto_user():
-    """Its own user, so ioBroker's can go with ioBroker; infrastructure renders the password into the .env."""
+    """Its own user, so ioBroker's can go with ioBroker; infrastructure writes each password into a secret file."""
     users = role_defaults()["smart_home_mosquitto_users"]
-    assert {"name": "homeassistant", "env": "MOSQUITTO_HOMEASSISTANT_PASSWD"} in users
-    assert {"name": "mosquitto", "env": "MOSQUITTO_PASSWD"} in users
-    env_example = (ROOT / "setup" / ".env.example").read_text()
+    assert {"name": "homeassistant", "secret": "mosquitto_homeassistant_password"} in users
+    assert {"name": "mosquitto", "secret": "mosquitto_password"} in users
     for user in users:
-        assert f"\n{user['env']}=" in env_example
+        assert user["secret"] in role_defaults()["smart_home_secret_files"]
 
 
 def real_devices():
@@ -1373,19 +1374,16 @@ def test_low_batteries_are_listed():
     assert render_alert_template(attribute) == "['sensor.buro_button_battery']"
 
 
-def test_discord_gets_the_message_through_the_webhook_from_the_env_file():
-    """The URL holds the webhook's token: it reaches the container from the env file that infrastructure renders."""
+def test_discord_gets_the_message_through_the_webhook_from_the_secrets_file():
+    """The URL holds the webhook's token: it comes from the secrets.yaml that infrastructure renders
+    (tests/test_secret_files.py)."""
     command = package("alerts")["rest_command"]["discord_message"]
-    assert command["url"] == ("!env_var", "HOMEASSISTANT_DISCORD_WEBHOOK_URL")
+    assert command["url"] == ("!secret", "discord_webhook_url")
     assert (command["method"], command["content_type"]) == ("post", "application/json")
     env = jinja2.Environment()
     env.filters["to_json"] = json.dumps
     assert json.loads(env.from_string(command["payload"]).render(message='Er sagt "hallo"')) == {
         "content": 'Er sagt "hallo"'}
-    assert "HOMEASSISTANT_DISCORD_WEBHOOK_URL=${HOMEASSISTANT_DISCORD_WEBHOOK_URL}" in homeassistant()["environment"]
-    assert "\nHOMEASSISTANT_DISCORD_WEBHOOK_URL=\n" in (ROOT / "setup" / ".env.example").read_text()
-    workflow = (ROOT / ".github" / "workflows" / "homeassistant.yaml").read_text()
-    assert "--env HOMEASSISTANT_DISCORD_WEBHOOK_URL=https://discord.invalid/" in workflow
 
 
 def test_alerts_wait_until_home_assistant_has_settled():

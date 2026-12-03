@@ -104,7 +104,7 @@ def run_role_until_the_secrets(tmp_path, secrets_dir):
         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120, check=False)
 
 
-def test_the_role_names_a_missing_secret_file_and_never_its_neighbours_content(tmp_path):
+def test_the_role_names_a_missing_secret_file_and_never_any_content(tmp_path):
     secrets_dir = tmp_path / "secrets"
     secrets_dir.mkdir()
     for name in ("deconz_vnc_password", "mosquitto_password", "mosquitto_homeassistant_password"):
