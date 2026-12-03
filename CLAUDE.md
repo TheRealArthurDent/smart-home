@@ -10,16 +10,18 @@ same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure s
 
 - **Deployment is Ansible (#7)**: `ansible/deploy.yaml` with the role `smart_home` copies `docker-compose.yaml`,
   `setup/`, `grafana-provisioning/` and `homeassistant/` to `/etc/docker/smart-home/` (no templated copies), keeps
-  the Mosquitto password file in line with `.env` and runs `docker compose up` as project `smart-home`. The former
+  the Mosquitto password file in line with its secret files and runs `docker compose up` as project `smart-home`.
+  The former
   bash scripts (`deploy.sh`, `run.sh`, `setup/setup.sh`) are gone; Molecule's `prepare.yaml` still simulates hosts
   they set up.
 - **infrastructure provides what this stack depends on**: the external Docker networks `siz` (nginx reverse proxy)
   and `outbound` (internet via Pi-hole), the nginx vhosts (`grafana.<host>`, `iobroker.<host>`, …), the
-  certificates, the restic backups, and the secrets file `/etc/docker/smart-home/.env` (infrastructure's `secrets`
-  role renders it from KeePass). Without infrastructure's bootstrap on the host, this stack doesn't start.
-- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: `MOSQUITTO_PASSWD` and
-  `MOSQUITTO_HOMEASSISTANT_PASSWD`) from that `.env`; it has no KeePass access of its own. Telegraf gets its
-  passwords as environment variables from Compose, so `telegraf.conf` holds none.
+  certificates, the restic backups, and the secrets (`/etc/docker/smart-home/secrets/` and `.env`, rendered from
+  KeePass by infrastructure's `secrets` role). Without infrastructure's bootstrap on the host, this stack doesn't
+  start.
+- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: the secret files `mosquitto_password`
+  and `mosquitto_homeassistant_password`); it has no KeePass access of its own. Telegraf gets its passwords as
+  environment variables from Compose, so `telegraf.conf` holds none.
 - **Clean-slate restore (#1)**: before `compose up`, the role lists the volumes in `smart_home_restore_volumes`
   (defaults) for infrastructure's `restic-restore` helper (`/etc/restic-restore/stacks/smart-home.json`), creates them
   with the Compose labels and runs `restic-restore --runner oneoff clean-slate smart-home`. It restores only when
