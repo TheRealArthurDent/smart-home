@@ -40,6 +40,8 @@ jobs:
             echo '[]' > "$config/automations.yaml"
             echo '{}' > "$config/scripts.yaml"
             echo '[]' > "$config/scenes.yaml"
+            # Mounted from infrastructure's secrets role, with the same keys
+            echo 'discord_webhook_url: https://discord.invalid/api/webhooks/1/test' > "$config/secrets.yaml"
             # Mounted at /config/virtual; the role fills it on testbench only
             mkdir "$config/virtual"
             # Mounted at /config/real; the role fills it where the virtual devices aren't
@@ -51,7 +53,6 @@ jobs:
             fi
             docker run --rm \
               --env SONOS_ADVERTISE_ADDR=192.0.2.1 \
-              --env HOMEASSISTANT_DISCORD_WEBHOOK_URL=https://discord.invalid/api/webhooks/1/test \
               --volume "$config:/config" \
               --entrypoint python3 \
               "$image" -m homeassistant --script check_config --config /config 2>&1 | tee "check-config-$virtual.log"

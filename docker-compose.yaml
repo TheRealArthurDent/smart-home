@@ -58,10 +58,10 @@ services:
       - ./homeassistant-virtual:/config/virtual:ro
       # Integrations of the real devices on raspi, empty where the twins are
       - ./homeassistant-real:/config/real:ro
+      # !secret values (the Discord webhook of packages/alerts.yaml), written by infrastructure's secrets role
+      - /etc/docker/smart-home/secrets/homeassistant_secrets.yaml:/config/secrets.yaml:ro
     environment:
       - TZ=Europe/Berlin
-      # Discord webhook of its alerts (packages/alerts.yaml)
-      - HOMEASSISTANT_DISCORD_WEBHOOK_URL=${HOMEASSISTANT_DISCORD_WEBHOOK_URL}
     # SONOS_ADVERTISE_ADDR, the host's address; written by the smart_home role
     env_file:
       - homeassistant.env
@@ -95,8 +95,10 @@ services:
       - DECONZ_WEB_PORT=443
       - DECONZ_WS_PORT=8443
       - DECONZ_VNC_MODE=0  # websockify causing 100% cpu utilization since using Debian Trixie
-      - DECONZ_VNC_PASSWORD=${DECONZ_VNC_PASSWORD}
+      - DECONZ_VNC_PASSWORD_FILE=/run/secrets/deconz_vnc_password
       - DEBUG_OTA=1
+    secrets:
+      - deconz_vnc_password
     networks:
       - siz # accessibility by nginx
       - smart-home # iobroker and node-red access
@@ -231,3 +233,7 @@ networks:
   smart-home:
     name: smart-home
     internal: true
+# Written by infrastructure's secrets role from KeePass
+secrets:
+  deconz_vnc_password:
+    file: /etc/docker/smart-home/secrets/deconz_vnc_password

@@ -10,16 +10,18 @@ same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure s
 
 - **Deployment is Ansible (#7)**: `ansible/deploy.yaml` with the role `smart_home` copies `docker-compose.yaml`,
   `setup/`, `grafana-provisioning/` and `homeassistant/` to `/etc/docker/smart-home/` (no templated copies), keeps
-  the Mosquitto password file in line with `.env` and runs `docker compose up` as project `smart-home`. The former
+  the Mosquitto password file in line with its secret files and runs `docker compose up` as project `smart-home`.
+  The former
   bash scripts (`deploy.sh`, `run.sh`, `setup/setup.sh`) are gone; Molecule's `prepare.yaml` still simulates hosts
   they set up.
 - **infrastructure provides what this stack depends on**: the external Docker networks `siz` (nginx reverse proxy)
   and `outbound` (internet via Pi-hole), the nginx vhosts (`grafana.<host>`, `iobroker.<host>`, …), the
-  certificates, the restic backups, and the secrets file `/etc/docker/smart-home/.env` (infrastructure's `secrets`
-  role renders it from KeePass). Without infrastructure's bootstrap on the host, this stack doesn't start.
-- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: `MOSQUITTO_PASSWD` and
-  `MOSQUITTO_HOMEASSISTANT_PASSWD`) from that `.env`; it has no KeePass access of its own. Telegraf gets its
-  passwords as environment variables from Compose, so `telegraf.conf` holds none.
+  certificates, the restic backups, and the secrets (`/etc/docker/smart-home/secrets/` and `.env`, rendered from
+  KeePass by infrastructure's `secrets` role). Without infrastructure's bootstrap on the host, this stack doesn't
+  start.
+- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: the secret files `mosquitto_password`
+  and `mosquitto_homeassistant_password`); it has no KeePass access of its own. Telegraf gets its passwords as
+  environment variables from Compose, so `telegraf.conf` holds none.
 - **Clean-slate restore (#1)**: before `compose up`, the role lists the volumes in `smart_home_restore_volumes`
   (defaults) for infrastructure's `restic-restore` helper (`/etc/restic-restore/stacks/smart-home.json`), creates them
   with the Compose labels and runs `restic-restore --runner oneoff clean-slate smart-home`. It restores only when
@@ -81,15 +83,16 @@ Don't work around a block; give the user the command or the proposed change inst
 
 ## Secrets
 
-The stack's passwords (InfluxDB, Grafana, Mosquitto, deCONZ VNC, Redis ports) live in KeePass and reach the Pi as
-`/etc/docker/smart-home/.env` through infrastructure's `secrets` role. Compose passes them to the containers; the
-`smart_home` role derives the Mosquitto password file from them, one line per user (tasks handling it need
-`no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in the log). Never commit a `.env` file, never read or print one, and
-never put secret values into config files in this repo; reference `${VAR}` from the env file instead. A new key
-goes into `setup/.env.example` here and into infrastructure's `secrets` role and KeePass lookups.
-Passwords may hold `$`, quotes, `\`, `#` and blanks: infrastructure writes every value double-quoted for Compose
-(`dotenv_quote`), and the role reads a value only through its `dotenv_value` filter, which reads it exactly as Compose
-does (`tests/test_dotenv_filter.py` checks it against `docker compose config`), never with a plain regex.
+The stack's passwords live in KeePass and reach the Pi through infrastructure's `secrets` role, as files in
+`/etc/docker/smart-home/secrets/` (homelab-security#1): deCONZ reads its VNC password through
+`DECONZ_VNC_PASSWORD_FILE`, Home Assistant its `!secret` values from the `secrets.yaml` mounted into `/config`, and the
+`smart_home` role derives the Mosquitto password file from `mosquitto_password` and `mosquitto_homeassistant_password`,
+one line per user (tasks handling them need `no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in
+the log). A file holds the value as it is: no interpolation, no quoting. `tests/test_secret_files.py` checks the
+wiring. Only what leaves with ioBroker (#2) is still in `/etc/docker/smart-home/.env` (InfluxDB, Grafana, Telegraf's
+Mosquitto password, Redis ports; keys in `setup/.env.example`). Never commit a `.env` file, never read or print one,
+and never put secret values into config files in this repo. A new secret becomes a file in infrastructure's `secrets`
+role (and its KeePass lookup) and goes into `smart_home_secret_files` here.
 
 ## Commands
 

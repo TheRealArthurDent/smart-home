@@ -5,10 +5,10 @@
   gather_facts: false
   vars:
     # Every value containing LEAKCANARY is a secret; verify.yaml fails if one shows up in the Ansible log.
-    # Awkward on purpose ($ for Compose, {{ }} for Jinja, quotes, backslash, #). The .env below holds it as
-    # infrastructure's secrets role writes it (JSON's string quoting escapes \ and " like its dotenv_quote filter, $
-    # becomes $$). The role must read it back exactly, or the entry setup.sh wrote no longer matches and gets rewritten
-    # (verify.yaml). !unsafe makes it data, as a KeePass lookup returns it, not a template.
+    # Awkward on purpose ($ for Compose, {{ }} for Jinja, quotes, backslash, #). The secret files below hold them as
+    # they are; the .env holds them as infrastructure's secrets role writes it for Telegraf (JSON's string quoting
+    # escapes \ and " like its dotenv_quote filter, $ becomes $$). !unsafe makes them data, as a KeePass lookup returns
+    # them, not a template.
     mosquitto_password: !unsafe 'LEAKCANARY-mosquitto tes$abc$bla{xyz}blub ${HOME} {{ x }} {% if y %} \ '' " #c äö '
     mosquitto_homeassistant_password: !unsafe 'LEAKCANARY-mqtt-ha $x ${y} {{ z }} "q" #c'
   tasks:
@@ -49,6 +49,31 @@
         owner: root
         group: root
         mode: '0600'
+      no_log: true
+
+    - name: Create the secrets directory like infrastructure's secrets role does
+      ansible.builtin.file:
+        path: /etc/docker/smart-home/secrets
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    # As the KeePass values are, no quoting and no trailing newline. The role must hash the Mosquitto passwords from
+    # them exactly, or the entries setup.sh wrote no longer match and get rewritten (verify.yaml).
+    - name: Create the secret files like infrastructure's secrets role does
+      ansible.builtin.copy:
+        content: "{{ item.value }}"
+        dest: /etc/docker/smart-home/secrets/{{ item.name }}
+        owner: root
+        group: root
+        mode: '0600'
+      loop:
+        - {name: deconz_vnc_password, value: LEAKCANARY-vnc}
+        - {name: mosquitto_password, value: "{{ mosquitto_password }}"}
+        - {name: mosquitto_homeassistant_password, value: "{{ mosquitto_homeassistant_password }}"}
+        - name: homeassistant_secrets.yaml
+          value: "discord_webhook_url: \"https://discord.com/api/webhooks/1/LEAKCANARY-webhook\"\n"
       no_log: true
 
     # setup.sh created it once with mosquitto_passwd 1.6: SHA512 ($6$), root, 0644 (shell redirect).

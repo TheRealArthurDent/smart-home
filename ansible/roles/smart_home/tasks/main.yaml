@@ -1,6 +1,7 @@
 ---
 # Deploys the smart-home stack. Replaces deploy.sh -> setup/setup.sh -> run.sh (#7). Needs infrastructure's bootstrap
-# on the host first: its secrets role writes smart_home_env_file, its stack role creates the networks siz and outbound.
+# on the host first: its secrets role writes smart_home_env_file and the files in smart_home_secrets_dir, its stack
+# role creates the networks siz and outbound.
 
 - name: Read the services of the compose file
   ansible.builtin.set_fact:
@@ -32,37 +33,47 @@
       {{ smart_home_env_file }} is missing. Run infrastructure's bootstrap.yaml on {{ inventory_hostname }} first.
     quiet: true
 
-# The only secrets the role itself needs; Compose reads the rest from the file.
-- name: Read the Mosquitto passwords from the secrets file
-  ansible.builtin.slurp:
-    src: "{{ smart_home_env_file }}"
-  register: smart_home_env
-  no_log: true
+- name: Stat the secret files
+  ansible.builtin.stat:
+    path: "{{ smart_home_secrets_dir }}/{{ item }}"
+  loop: "{{ smart_home_secret_files }}"
+  register: smart_home_secret_stats
 
-# Read as Compose reads it (filter_plugins/dotenv.py): Telegraf gets the same value from Compose and must match the
-# hash. infrastructure quotes the values, so a password may hold $, quotes, # or blanks.
-- name: Remember the Mosquitto passwords
-  ansible.builtin.set_fact:
-    smart_home_mosquitto_passwords: >-
-      {{ smart_home_mosquitto_passwords | default({})
-         | combine({item.name: smart_home_env.content | b64decode | dotenv_value(item.env)}) }}
+# Docker would create a missing bind-mounted file as an empty directory. Names the files, never their content.
+- name: Ensure every secret file is there
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+      - item.stat.isreg
+      - item.stat.size > 0
+      - item.stat.uid == 0
+    fail_msg: >-
+      {{ smart_home_secrets_dir }}/{{ item.item }} is missing, empty or not owned by root. Run infrastructure's
+      secrets.yaml for {{ inventory_hostname }} first.
+    quiet: true
+  loop: "{{ smart_home_secret_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+# The only secrets the role itself needs; Compose mounts the others.
+- name: Read the Mosquitto passwords
+  ansible.builtin.slurp:
+    src: "{{ smart_home_secrets_dir }}/{{ item.secret }}"
   loop: "{{ smart_home_mosquitto_users }}"
   loop_control:
     label: "{{ item.name }}"
+  register: smart_home_mosquitto_secrets
   no_log: true
 
-# Names the keys, never the values. A missing key means infrastructure's bootstrap hasn't rendered it yet.
-- name: Ensure the Mosquitto passwords are set
-  vars:
-    smart_home_mosquitto_missing: >-
-      {{ smart_home_mosquitto_passwords | dict2items | rejectattr('value') | map(attribute='key') | list }}
-  ansible.builtin.assert:
-    that: smart_home_mosquitto_missing | length == 0
-    fail_msg: >-
-      {{ smart_home_mosquitto_users | selectattr('name', 'in', smart_home_mosquitto_missing)
-         | map(attribute='env') | join(', ') }} missing in {{ smart_home_env_file }}. Run infrastructure's
-      bootstrap.yaml on {{ inventory_hostname }} first.
-    quiet: true
+# Each file holds the KeePass value as it is, without quoting or a trailing newline.
+- name: Remember the Mosquitto passwords
+  ansible.builtin.set_fact:
+    smart_home_mosquitto_passwords: >-
+      {{ smart_home_mosquitto_passwords | default({}) | combine({item.item.name: item.content | b64decode}) }}
+  loop: "{{ smart_home_mosquitto_secrets.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  no_log: true
 
 - name: Ensure config directories exist
   ansible.builtin.file:

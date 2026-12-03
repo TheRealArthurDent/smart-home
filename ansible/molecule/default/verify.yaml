@@ -140,13 +140,12 @@
         path: "{{ item }}"
       register: data_dirs
       loop:
-        - "{{ smart_home_dir }}/secrets"
         - /var/lib/smart-home/grafana
         - /opt/mosquitto/data
         - /var/log/mosquitto
 
-    # setup.sh or the compose file needed them once. Grafana and Mosquitto keep their data in volumes, Mosquitto
-    # logs to stderr, and no provisioning reads secret files since Telegram is gone.
+    # setup.sh or the compose file needed them once. Grafana and Mosquitto keep their data in volumes, and Mosquitto
+    # logs to stderr. (secrets/ belongs to infrastructure's secrets role now.)
     - name: Check no unused host directories are created
       ansible.builtin.assert:
         that: not item.stat.exists
