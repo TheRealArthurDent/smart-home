@@ -20,26 +20,39 @@ views:
 
       - type: markdown
         title: Personen und ihre Tracker
-        content: >-
-          {% for someone in states.person | sort(attribute='name') %}
+        # One table per person; the tracker the person's state comes from is bold. Lines start with {%- so that
+        # the tags leave no blank lines, which would split a table. The date in the table has a no-break space, so it
+        # stays on one line on a phone.
+        content: |-
+          {%- set label = {'home': 'Zuhause', 'not_home': 'Unterwegs', 'unknown': 'unbekannt',
+                           'unavailable': 'nicht verfügbar'} %}
+          {%- set ns = namespace(untracked=[]) %}
+          {%- for someone in states.person | sort(attribute='name') %}
+          {%- set trackers = someone.attributes.get('device_trackers') or [] %}
+          {%- if trackers %}
 
-          **{{ someone.name }}**: {{ someone.state }}, since {{ relative_time(someone.last_changed) }}
-          (source: {{ someone.attributes.get('source') or 'none' }})
+          #### {{ someone.name }}: {{ label.get(someone.state, someone.state) }}
+          seit {{ as_timestamp(someone.last_changed) | timestamp_custom('%d.%m. %H:%M') }}
 
-          {% for tracker in someone.attributes.device_trackers | default([]) %}
-          - {{ state_attr(tracker, 'friendly_name') or tracker }}: {{ states(tracker) }},
-          IP {{ state_attr(tracker, 'ip') or '-' }}, since {{ relative_time(states[tracker].last_changed)
-          if states[tracker] else '-' }}
-          {% else %}
-          - no tracker assigned
-          {% endfor %}
-          {% else %}
-          No people yet.
-          {% endfor %}
+          | Gerät | Status | IP | seit |
+          | :-- | :-- | :-- | :-- |
+          {%- for tracker in trackers %}
+          {%- set name = state_attr(tracker, 'friendly_name') or tracker %}
+          {%- set name = '**' ~ name ~ '**' if tracker == someone.attributes.get('source') else name %}
+          {%- set state = states(tracker) %}
+          {%- set since = as_timestamp(states[tracker].last_changed) | timestamp_custom('%d.%m. %H:%M')
+                          if states[tracker] else '–' %}
+          | {{ name }} | {{ label.get(state, state) }} | {{ state_attr(tracker, 'ip') or '–' }} | {{ since }} |
+          {%- endfor %}
+          {%- else %}
+          {%- set ns.untracked = ns.untracked + [someone.name] %}
+          {%- endif %}
+          {%- endfor %}
 
-
-          {{ states.device_tracker | list | count }} device trackers known,
-          {{ states.device_tracker | selectattr('state', 'eq', 'home') | list | count }} of them home.
+          {% if ns.untracked %}Ohne Tracker: {{ ns.untracked | join(', ') }}
+          {% endif -%}
+          {%- set home = states.device_tracker | selectattr('state', 'eq', 'home') | list | count %}
+          {{ states.device_tracker | list | count }} Tracker bekannt, {{ home }} davon zu Hause.
 
       - type: history-graph
         title: Letzte 48 Stunden
