@@ -419,29 +419,70 @@ def test_the_presence_dashboard_comes_from_the_repo():
     assert "person." not in text.replace("states.person", "")
 
 
-def test_the_presence_dashboard_lists_people_without_a_tracker():
-    """Home Assistant raises on a missing attribute (people without trackers have no source), so the card must not
-    read one with a dot."""
+class _Attributes(dict):
+    """Home Assistant raises on a missing attribute read with a dot."""
+    def __getattr__(self, name):
+        if name in self:
+            return self[name]
+        raise AttributeError(name)
+
+
+class _State:
+    def __init__(self, name, state, **attributes):
+        self.name = name
+        self.state = state
+        self.last_changed = 0
+        self.attributes = _Attributes(attributes)
+
+
+class _States:
+    """`states.person`, `states('device_tracker.x')` and `states['device_tracker.x']`, as in Home Assistant."""
+    def __init__(self, people, trackers):
+        self.person = people
+        self.device_tracker = list(trackers.values())
+        self._trackers = trackers
+
+    def __call__(self, entity_id):
+        return self._trackers[entity_id].state if entity_id in self._trackers else "unknown"
+
+    def __getitem__(self, entity_id):
+        return self._trackers.get(entity_id)
+
+
+def render_presence_card(people, trackers):
     views = yaml.safe_load((CONFIG_DIR / "dashboards" / "presence.yaml").read_text())["views"]
     content = next(card["content"] for view in views for card in view.get("cards", [])
                    if card.get("type") == "markdown" and "states.person" in card.get("content", ""))
-
-    class Attributes(dict):
-        def __getattr__(self, name):
-            if name in self:
-                return self[name]
-            raise AttributeError(name)
-
-    class Person:
-        name = "Somebody"
-        state = "unknown"
-        last_changed = None
-        attributes = Attributes()
-
     env = jinja2.Environment(undefined=jinja2.StrictUndefined)
-    env.globals.update(relative_time=lambda _: "-", state_attr=lambda *_: None, states=lambda _: "-")
-    rendered = env.from_string(content).render(states={"person": [Person()], "device_tracker": []})
-    assert "Somebody" in rendered and "none" in rendered
+    env.filters["timestamp_custom"] = (
+        lambda _, fmt: fmt.replace("%d", "01").replace("%m", "12").replace("%H:%M", "18:00"))
+    env.globals.update(as_timestamp=lambda _: 0,
+                       state_attr=lambda entity_id, name: trackers[entity_id].attributes.get(name)
+                       if entity_id in trackers else None)
+    return env.from_string(content).render(states=_States(people, trackers))
+
+
+def test_the_presence_dashboard_lists_people_without_a_tracker():
+    """People without trackers (such as the admin user) have no source; they are listed in one line."""
+    rendered = render_presence_card([_State("Somebody", "unknown")], {})
+    assert "Ohne Tracker: Somebody" in rendered
+
+
+def test_the_presence_dashboard_shows_one_table_row_per_tracker():
+    """Markdown joins lines that aren't separated, so each tracker must render as its own table row. What Home
+    Assistant shows is German; the tracker the person's state comes from is bold."""
+    trackers = {
+        "device_tracker.phone_old": _State("Phone", "not_home", friendly_name="Phone", ip="192.168.1.139"),
+        "device_tracker.phone_new": _State("Phone", "home", friendly_name="Phone", ip="192.168.1.162"),
+    }
+    person = _State("Somebody", "home", device_trackers=list(trackers), source="device_tracker.phone_new")
+    rendered = render_presence_card([person], trackers)
+    rows = [line for line in rendered.splitlines() if line.startswith("|")]
+    assert len(rows) == 4  # header, separator, two trackers
+    assert rows[2] == "| Phone | Unterwegs | 192.168.1.139 | 01.12.\u00a018:00 |"
+    assert rows[3] == "| **Phone** | Zuhause | 192.168.1.162 | 01.12.\u00a018:00 |"
+    assert "Somebody: Zuhause" in rendered
+    assert "not_home" not in rendered and "since" not in rendered
 
 
 VIRTUAL_DIR = ROOT / "homeassistant-virtual"
