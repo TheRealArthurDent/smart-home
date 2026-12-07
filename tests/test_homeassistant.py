@@ -1780,3 +1780,15 @@ def test_the_testbench_dashboard_shows_power_now_today_and_over_months():
                   and TESTBENCH_ENERGY in str(card["entities"])]
     assert {card["period"] for card in statistics} >= {"day", "month"}
     assert all(card["stat_types"] == ["change"] for card in statistics)
+
+
+def test_every_device_the_testbench_dashboard_shows_has_a_virtual_twin_on_testbench():
+    """testbench has no such plug in Home Assistant, so its dashboard shows the twins there. Power and energy keep
+    the plug's state classes, so the statistics cards fill on testbench too."""
+    twins = {entity["default_entity_id"]: entity for _, entity in template_entities(virtual_devices())}
+    used = {TESTBENCH_PLUG, TESTBENCH_POWER, TESTBENCH_ENERGY}
+    assert sorted(used - set(twins)) == []
+    assert (twins[TESTBENCH_POWER]["device_class"], twins[TESTBENCH_POWER]["state_class"],
+            twins[TESTBENCH_POWER]["unit_of_measurement"]) == ("power", "measurement", "W")
+    assert (twins[TESTBENCH_ENERGY]["device_class"], twins[TESTBENCH_ENERGY]["state_class"],
+            twins[TESTBENCH_ENERGY]["unit_of_measurement"]) == ("energy", "total_increasing", "kWh")

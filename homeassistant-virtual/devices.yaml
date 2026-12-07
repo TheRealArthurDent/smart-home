@@ -1,7 +1,7 @@
-# Virtual twins of the devices the packages use, for testbench only: it has neither the Zigbee stick nor the Shellies
-# of raspi, and its Sonos twins keep it off the house's real speakers (#2). The smart_home role copies this directory
-# to hosts with smart_home_homeassistant_virtual_devices and keeps it empty everywhere else;
-# packages/virtual_devices.yaml includes it.
+# Virtual twins of the devices the packages and the Testbench dashboard use, for testbench only: it has neither the
+# Zigbee stick nor the Shellies of raspi, and its Sonos twins keep it off the house's real speakers (#2). The
+# smart_home role copies this directory to hosts with smart_home_homeassistant_virtual_devices and keeps it empty
+# everywhere else; packages/virtual_devices.yaml includes it.
 #
 # Each twin has the entity id of the real device and keeps its state in a helper (virtual_<object id>), so an
 # automation switching it changes a state that can be read back, and that survives a restart. Sensors are switched
@@ -9,9 +9,11 @@
 # helper, a plug's plugging in through its plugged_in helper. Buttons have no state: the script
 # virtual_button_press fires their deconz_event. A Sonos speaker plays while its helper is on and counts its
 # skipped tracks in a second one.
-# tests/test_homeassistant.py fails when a package uses a device without a twin here.
+# tests/test_homeassistant.py fails when a package or the Testbench dashboard uses a device without a twin here.
 
 input_boolean:
+  virtual_man_cave_shelly_plug_testbench:
+    name: Plug testbench (virtuell)
   virtual_wohnzimmer_dekolights:
     name: DekoLights (virtuell)
   virtual_wohnzimmer_weihnachtssterne:
@@ -51,6 +53,20 @@ input_boolean:
     icon: mdi:speaker
 
 input_number:
+  virtual_man_cave_shelly_plug_testbench_leistung:
+    name: Plug testbench, Leistung (virtuell)
+    min: 0
+    max: 3500
+    step: 0.1
+    mode: box
+    unit_of_measurement: W
+  virtual_man_cave_shelly_plug_testbench_energie:
+    name: Plug testbench, Energie (virtuell)
+    min: 0
+    max: 1000000
+    step: 0.001
+    mode: box
+    unit_of_measurement: kWh
   virtual_wohnzimmer_wohnzimmer_track:
     name: Sonos Wohnzimmer, Titel (virtuell)
     min: 0
@@ -444,6 +460,19 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.virtual_bad_on_off_schuhheizung
+      # The Shelly plug that powers testbench itself; its twin switches nothing
+      - name: Plug testbench
+        unique_id: virtual_man_cave_shelly_plug_testbench
+        default_entity_id: switch.man_cave_shelly_plug_testbench
+        state: "{{ is_state('input_boolean.virtual_man_cave_shelly_plug_testbench', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_man_cave_shelly_plug_testbench
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_man_cave_shelly_plug_testbench
   - cover:
       - name: Rollladen Schlafzimmer
         unique_id: virtual_schlafzimmer_shutter_bedroom
@@ -578,6 +607,20 @@ template:
         device_class: door
 
   - sensor:
+      - name: Plug testbench Leistung
+        unique_id: virtual_man_cave_shelly_plug_testbench_leistung
+        default_entity_id: sensor.man_cave_shelly_plug_testbench_leistung
+        state: "{{ states('input_number.virtual_man_cave_shelly_plug_testbench_leistung') }}"
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+      - name: Plug testbench Energie
+        unique_id: virtual_man_cave_shelly_plug_testbench_energie
+        default_entity_id: sensor.man_cave_shelly_plug_testbench_energie
+        state: "{{ states('input_number.virtual_man_cave_shelly_plug_testbench_energie') }}"
+        device_class: energy
+        state_class: total_increasing
+        unit_of_measurement: kWh
       - name: Lichtsensor Wohnzimmer
         unique_id: virtual_wohnzimmer_lichtsensor_wohnzimmer
         default_entity_id: sensor.wohnzimmer_lichtsensor_wohnzimmer
