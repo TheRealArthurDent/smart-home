@@ -1733,10 +1733,10 @@ def test_the_answer_to_a_weather_warning_moves_every_shutter_with_override():
 
 
 # The Shelly plug that powers testbench, so it can be started remotely. Its entity ids come from the device name
-# in Home Assistant (added without an area).
-TESTBENCH_PLUG = "switch.shelly_plug_testbench"
-TESTBENCH_POWER = "sensor.shelly_plug_testbench_power"
-TESTBENCH_ENERGY = "sensor.shelly_plug_testbench_energy"
+# and area in Home Assistant.
+TESTBENCH_PLUG = "switch.man_cave_shelly_plug_testbench"
+TESTBENCH_POWER = "sensor.man_cave_shelly_plug_testbench_leistung"
+TESTBENCH_ENERGY = "sensor.man_cave_shelly_plug_testbench_energie"
 
 
 def plug_dashboard():
