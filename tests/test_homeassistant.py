@@ -495,8 +495,9 @@ ACTIONS = {"turn_on", "turn_off", "toggle", "open_cover", "close_cover", "stop_c
 
 
 # Entities of integrations that are no devices and are set up in the UI on testbench as on raspi: Workday
-# (Germany, Bavaria, with the Catholic holidays, so Assumption Day counts as in Node-RED)
-SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor"}
+# (Germany, Bavaria, with the Catholic holidays, so Assumption Day counts as in Node-RED) and the FRITZ!Box, which
+# both reach; a twin would collide with them and get a suffixed entity id
+SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor", "binary_sensor.fritz_box_7490_verbindung"}
 
 
 def virtual_devices():

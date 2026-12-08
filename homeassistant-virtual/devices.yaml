@@ -101,8 +101,6 @@ input_boolean:
     name: Steckdose Stern 2 (virtuell)
   virtual_abstellkammer_water_leakage_sensor:
     name: Wassermelder (virtuell)
-  virtual_fritz_box_7490_verbindung:
-    name: Internet (FRITZ!Box) (virtuell)
 
 input_number:
   virtual_man_cave_shelly_plug_testbench_leistung:
@@ -1369,11 +1367,6 @@ template:
         default_entity_id: binary_sensor.abstellkammer_water_leakage_sensor
         state: "{{ is_state('input_boolean.virtual_abstellkammer_water_leakage_sensor', 'on') }}"
         device_class: moisture
-      - name: Internet (FRITZ!Box)
-        unique_id: virtual_fritz_box_7490_verbindung
-        default_entity_id: binary_sensor.fritz_box_7490_verbindung
-        state: "{{ is_state('input_boolean.virtual_fritz_box_7490_verbindung', 'on') }}"
-        device_class: connectivity
 
   - sensor:
       - name: Plug testbench Leistung
