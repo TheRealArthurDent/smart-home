@@ -510,11 +510,11 @@ def template_entities(config):
 
 
 def test_every_device_the_packages_use_has_a_virtual_twin_on_testbench():
-    """Automations run on testbench against virtual devices with the entity ids of raspi. A new device in a package
-    fails here until it has its twin."""
+    """Automations and dashboards run on testbench against virtual devices with the entity ids of raspi. A new device
+    in a package or a dashboard fails here until it has its twin."""
     pattern = re.compile(rf"\b(?:{'|'.join(DEVICE_DOMAINS)})\.[a-z0-9_]+")
     used, own = set(), set()
-    for file in (CONFIG_DIR / "packages").glob("*.yaml"):
+    for file in [*(CONFIG_DIR / "packages").glob("*.yaml"), *(CONFIG_DIR / "dashboards").glob("*.yaml")]:
         used |= {e for e in pattern.findall(file.read_text()) if e.split(".")[1] not in ACTIONS and not e.endswith("_")}
         config = yaml.load(file.read_text(), Loader=HomeAssistantLoader)
         if isinstance(config, dict):
@@ -1730,3 +1730,65 @@ def test_the_answer_to_a_weather_warning_moves_every_shutter_with_override():
     for action, expected in (("WEATHER_WARNING_CLOSE", "closed"), ("WEATHER_WARNING_HALF_CLOSE", "half_open")):
         trigger = {"event": {"data": {"action": action}}}
         assert render(position, trigger=trigger) == expected
+
+
+# The Shelly plug that powers testbench, so it can be started remotely. Its entity ids come from the device name
+# and area in Home Assistant.
+TESTBENCH_PLUG = "switch.man_cave_shelly_plug_testbench"
+TESTBENCH_POWER = "sensor.man_cave_shelly_plug_testbench_leistung"
+TESTBENCH_ENERGY = "sensor.man_cave_shelly_plug_testbench_energie"
+
+
+def plug_dashboard():
+    return yaml.safe_load((CONFIG_DIR / "dashboards" / "testbench.yaml").read_text())
+
+
+def test_the_testbench_dashboard_comes_from_the_repo():
+    dashboard = configuration()["lovelace"]["dashboards"]["dashboard-testbench"]
+    assert dashboard["mode"] == "yaml"
+    assert dashboard["filename"] == "dashboards/testbench.yaml"
+    assert dashboard["title"] == "Testbench"
+    text = (CONFIG_DIR / "dashboards" / "testbench.yaml").read_text()
+    assert plug_dashboard()["views"]
+    assert "custom:" not in text
+
+
+def test_the_testbench_dashboard_switches_the_plug_off_only_after_a_confirmation():
+    """Switching the plug off cuts testbench's power without a shutdown, so it asks first; switching on doesn't.
+    No card toggles the plug on a tap, since a toggle can't tell on from off."""
+    actions = [action for card in dashboard_cards(plug_dashboard())
+               for key in ("tap_action", "hold_action", "double_tap_action", "icon_tap_action")
+               if (action := card.get(key))]
+    off = [a for a in actions if a.get("perform_action") == "switch.turn_off"]
+    on = [a for a in actions if a.get("perform_action") == "switch.turn_on"]
+    assert off and on
+    assert all(a["target"]["entity_id"] == TESTBENCH_PLUG for a in off + on)
+    assert all(a.get("confirmation", {}).get("text") for a in off)
+    assert all("confirmation" not in a for a in on)
+    assert not [a for a in actions if a.get("action") in ("toggle", "more-info")]
+    plug_cards = [card for card in dashboard_cards(plug_dashboard()) if card.get("entity") == TESTBENCH_PLUG]
+    assert all(card.get("tap_action", {}).get("action") != "toggle" and not card.get("features")
+               for card in plug_cards)
+
+
+def test_the_testbench_dashboard_shows_power_now_today_and_over_months():
+    cards = list(dashboard_cards(plug_dashboard()))
+    assert any(card["type"] == "tile" and card["entity"] == TESTBENCH_POWER for card in cards)
+    history = [card for card in cards if card["type"] == "history-graph"]
+    assert any(card["hours_to_show"] == 24 and TESTBENCH_POWER in str(card["entities"]) for card in history)
+    statistics = [card for card in cards if card["type"] == "statistics-graph"
+                  and TESTBENCH_ENERGY in str(card["entities"])]
+    assert {card["period"] for card in statistics} >= {"day", "month"}
+    assert all(card["stat_types"] == ["change"] for card in statistics)
+
+
+def test_every_device_the_testbench_dashboard_shows_has_a_virtual_twin_on_testbench():
+    """testbench has no such plug in Home Assistant, so its dashboard shows the twins there. Power and energy keep
+    the plug's state classes, so the statistics cards fill on testbench too."""
+    twins = {entity["default_entity_id"]: entity for _, entity in template_entities(virtual_devices())}
+    used = {TESTBENCH_PLUG, TESTBENCH_POWER, TESTBENCH_ENERGY}
+    assert sorted(used - set(twins)) == []
+    assert (twins[TESTBENCH_POWER]["device_class"], twins[TESTBENCH_POWER]["state_class"],
+            twins[TESTBENCH_POWER]["unit_of_measurement"]) == ("power", "measurement", "W")
+    assert (twins[TESTBENCH_ENERGY]["device_class"], twins[TESTBENCH_ENERGY]["state_class"],
+            twins[TESTBENCH_ENERGY]["unit_of_measurement"]) == ("energy", "total_increasing", "kWh")

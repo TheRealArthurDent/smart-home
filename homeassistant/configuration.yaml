@@ -42,6 +42,12 @@ lovelace:
       title: Sensoren
       icon: mdi:thermometer
       show_in_sidebar: true
+    dashboard-testbench:
+      mode: yaml
+      filename: dashboards/testbench.yaml
+      title: Testbench
+      icon: mdi:raspberry-pi
+      show_in_sidebar: true
 
 # Sandbox for prototypes made in the UI or through the MCP server, kept in the volume, not in the repo. What works
 # moves into a package; then its prototype is deleted. The smart_home role creates the files empty.

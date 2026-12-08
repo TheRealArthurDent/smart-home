@@ -1,7 +1,7 @@
-# Virtual twins of the devices the packages use, for testbench only: it has neither the Zigbee stick nor the Shellies
-# of raspi, and its Sonos twins keep it off the house's real speakers (#2). The smart_home role copies this directory
-# to hosts with smart_home_homeassistant_virtual_devices and keeps it empty everywhere else;
-# packages/virtual_devices.yaml includes it.
+# Virtual twins of the devices the packages and the dashboards use, for testbench only: it has neither the
+# Zigbee stick nor the Shellies of raspi, and its Sonos twins keep it off the house's real speakers (#2). The
+# smart_home role copies this directory to hosts with smart_home_homeassistant_virtual_devices and keeps it empty
+# everywhere else; packages/virtual_devices.yaml includes it.
 #
 # Each twin has the entity id of the real device and keeps its state in a helper (virtual_<object id>), so an
 # automation switching it changes a state that can be read back, and that survives a restart. Sensors are switched
@@ -9,9 +9,11 @@
 # helper, a plug's plugging in through its plugged_in helper. Buttons have no state: the script
 # virtual_button_press fires their deconz_event. A Sonos speaker plays while its helper is on and counts its
 # skipped tracks in a second one.
-# tests/test_homeassistant.py fails when a package uses a device without a twin here.
+# tests/test_homeassistant.py fails when a package or a dashboard uses a device without a twin here.
 
 input_boolean:
+  virtual_man_cave_shelly_plug_testbench:
+    name: Plug testbench (virtuell)
   virtual_wohnzimmer_dekolights:
     name: DekoLights (virtuell)
   virtual_wohnzimmer_weihnachtssterne:
@@ -49,8 +51,73 @@ input_boolean:
   virtual_bad_bad:
     name: Sonos Bad spielt (virtuell)
     icon: mdi:speaker
+  # Devices only the dashboards show (Geräte, Sensoren)
+  virtual_e27_ecke_tv:
+    name: E27 Ecke TV (virtuell)
+  virtual_extended_color_light_15:
+    name: Extended color light 15 (virtuell)
+  virtual_garten_terrasse:
+    name: Terrasse (virtuell)
+  virtual_hue_iris:
+    name: Hue Iris (virtuell)
+  virtual_ikea_glaslampe:
+    name: Ikea Glaslampe (virtuell)
+  virtual_kuche_hue_gu10_kitchen_1:
+    name: Spot Küche 1 (virtuell)
+  virtual_kuche_hue_gu10_kitchen_2:
+    name: Spot Küche 2 (virtuell)
+  virtual_kuche_hue_gu10_kitchen_3:
+    name: Spot Küche 3 (virtuell)
+  virtual_kuche_hue_gu10_kitchen_4:
+    name: Spot Küche 4 (virtuell)
+  virtual_kuche_hue_gu10_kitchen_5:
+    name: Spot Küche 5 (virtuell)
+  virtual_kuche_hue_gu10_kitchen_6:
+    name: Spot Küche 6 (virtuell)
+  virtual_pixar_lampe:
+    name: Pixar Lampe (virtuell)
+  virtual_schlafzimmer_hue_spot:
+    name: Hue Spot (virtuell)
+  virtual_schlafzimmer_ikea_death_star:
+    name: Death Star (virtuell)
+  virtual_schlafzimmer_ikea_schlafzimmer_ecke:
+    name: Lampe Ecke (virtuell)
+  virtual_wohnzimmer_hinterm_sofa:
+    name: Hinterm Sofa (virtuell)
+  virtual_wohnzimmer_pilz:
+    name: Pilz (virtuell)
+  virtual_buro_on_off_eckschreibtisch_licht:
+    name: Steckdose Eckschreibtisch (virtuell)
+  virtual_light_storeroom_output_1:
+    name: Licht Abstellkammer 2 (virtuell)
+  virtual_schlafzimmer_light_bedroom:
+    name: Licht Schlafzimmer (virtuell)
+  virtual_wohnzimmer_on_off_dekolicht_ei:
+    name: Steckdose Dekolicht Ei (virtuell)
+  virtual_wohnzimmer_on_off_stern_1:
+    name: Steckdose Stern 1 (virtuell)
+  virtual_wohnzimmer_on_off_stern_2:
+    name: Steckdose Stern 2 (virtuell)
+  virtual_abstellkammer_water_leakage_sensor:
+    name: Wassermelder (virtuell)
+  virtual_fritz_box_7490_verbindung:
+    name: Internet (FRITZ!Box) (virtuell)
 
 input_number:
+  virtual_man_cave_shelly_plug_testbench_leistung:
+    name: Plug testbench, Leistung (virtuell)
+    min: 0
+    max: 3500
+    step: 0.1
+    mode: box
+    unit_of_measurement: W
+  virtual_man_cave_shelly_plug_testbench_energie:
+    name: Plug testbench, Energie (virtuell)
+    min: 0
+    max: 1000000
+    step: 0.001
+    mode: box
+    unit_of_measurement: kWh
   virtual_wohnzimmer_wohnzimmer_track:
     name: Sonos Wohnzimmer, Titel (virtuell)
     min: 0
@@ -234,6 +301,264 @@ input_number:
     step: 1
     mode: box
 
+  # Devices only the dashboards show (Geräte, Sensoren)
+  virtual_e27_ecke_tv_brightness:
+    name: E27 Ecke TV, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_extended_color_light_15_brightness:
+    name: Extended color light 15, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_garten_terrasse_brightness:
+    name: Terrasse, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_hue_iris_brightness:
+    name: Hue Iris, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_ikea_glaslampe_brightness:
+    name: Ikea Glaslampe, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_1_brightness:
+    name: Spot Küche 1, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_2_brightness:
+    name: Spot Küche 2, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_3_brightness:
+    name: Spot Küche 3, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_4_brightness:
+    name: Spot Küche 4, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_5_brightness:
+    name: Spot Küche 5, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_kuche_hue_gu10_kitchen_6_brightness:
+    name: Spot Küche 6, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_pixar_lampe_brightness:
+    name: Pixar Lampe, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_schlafzimmer_hue_spot_brightness:
+    name: Hue Spot, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_schlafzimmer_ikea_death_star_brightness:
+    name: Death Star, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_schlafzimmer_ikea_schlafzimmer_ecke_brightness:
+    name: Lampe Ecke, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_wohnzimmer_hinterm_sofa_brightness:
+    name: Hinterm Sofa, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_wohnzimmer_pilz_brightness:
+    name: Pilz, Helligkeit (virtuell)
+    min: 1
+    max: 255
+    step: 1
+    mode: box
+  virtual_buro_lichtsensor_buro:
+    name: Lichtsensor Büro (virtuell)
+    min: 0
+    max: 100000
+    step: 100
+    mode: box
+    unit_of_measurement: lx
+  virtual_abstellkammer_bewegung_abstellkammer_battery:
+    name: Bewegungsmelder Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_abstellkammer_water_leakage_sensor_battery:
+    name: Wassermelder Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_bad_bath_battery:
+    name: Klima Bad Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_bad_dimmer_change_clothing_battery:
+    name: Dimmer Umziehen Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_buro_buro_battery:
+    name: Klima Büro Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_buro_button_desk_office_battery:
+    name: Schalter Schreibtisch Büro Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_buro_button_shutter_office_battery:
+    name: Taster Rollladen Büro Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_buro_lichtsensor_buro_battery:
+    name: Lichtsensor Büro Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_buro_switch_eckschreibtisch_battery:
+    name: Schalter Eckschreibtisch Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_flur_switch_day_night_corridor_battery:
+    name: Schalter Tag/Nacht Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_garten_aussentemperatur2_battery:
+    name: Außentemperatur 2 Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_garten_aussentemperatur_battery:
+    name: Außentemperatur Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_schlafzimmer_schlafzimmer2_battery:
+    name: Klima Schlafzimmer 2 Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_schlafzimmer_schlafzimmer_battery:
+    name: Klima Schlafzimmer Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_schlafzimmer_switch_change_clothing_bed_battery:
+    name: Schalter Umziehen (Bett) Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_button_on_off_dekolight_battery:
+    name: Taster Dekolicht Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_button_skip_song_battery:
+    name: Taster Lied überspringen Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_lichtsensor_wohnzimmer_battery:
+    name: Lichtsensor Wohnzimmer Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_openclose_terrace_battery:
+    name: Terrassentür Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_switch_on_off_dekolights_battery:
+    name: Schalter Dekolichter Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+  virtual_wohnzimmer_wohnzimmer_battery:
+    name: Klima Wohnzimmer Batterie (virtuell)
+    min: 0
+    max: 100
+    step: 1
+    mode: slider
+    unit_of_measurement: "%"
+
 # The Sonos speakers; a universal player's entity id comes from its name (media_player.wohnzimmer_wohnzimmer)
 media_player:
   - platform: universal
@@ -393,6 +718,381 @@ template:
           - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.virtual_buro_eckschreibtisch
+      # Devices only the dashboards show (Geräte, Sensoren)
+      - name: E27 Ecke TV
+        unique_id: virtual_e27_ecke_tv
+        default_entity_id: light.e27_ecke_tv
+        state: "{{ is_state('input_boolean.virtual_e27_ecke_tv', 'on') }}"
+        level: "{{ states('input_number.virtual_e27_ecke_tv_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_e27_ecke_tv
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_e27_ecke_tv
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_e27_ecke_tv_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_e27_ecke_tv
+      - name: Extended color light 15
+        unique_id: virtual_extended_color_light_15
+        default_entity_id: light.extended_color_light_15
+        state: "{{ is_state('input_boolean.virtual_extended_color_light_15', 'on') }}"
+        level: "{{ states('input_number.virtual_extended_color_light_15_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_extended_color_light_15
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_extended_color_light_15
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_extended_color_light_15_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_extended_color_light_15
+      - name: Terrasse
+        unique_id: virtual_garten_terrasse
+        default_entity_id: light.garten_terrasse
+        state: "{{ is_state('input_boolean.virtual_garten_terrasse', 'on') }}"
+        level: "{{ states('input_number.virtual_garten_terrasse_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_garten_terrasse
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_garten_terrasse
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_garten_terrasse_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_garten_terrasse
+      - name: Hue Iris
+        unique_id: virtual_hue_iris
+        default_entity_id: light.hue_iris
+        state: "{{ is_state('input_boolean.virtual_hue_iris', 'on') }}"
+        level: "{{ states('input_number.virtual_hue_iris_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_hue_iris
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_hue_iris
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_hue_iris_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_hue_iris
+      - name: Ikea Glaslampe
+        unique_id: virtual_ikea_glaslampe
+        default_entity_id: light.ikea_glaslampe
+        state: "{{ is_state('input_boolean.virtual_ikea_glaslampe', 'on') }}"
+        level: "{{ states('input_number.virtual_ikea_glaslampe_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_ikea_glaslampe
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_ikea_glaslampe
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_ikea_glaslampe_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_ikea_glaslampe
+      - name: Spot Küche 1
+        unique_id: virtual_kuche_hue_gu10_kitchen_1
+        default_entity_id: light.kuche_hue_gu10_kitchen_1
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_1', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_1_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_1
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_1
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_1_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_1
+      - name: Spot Küche 2
+        unique_id: virtual_kuche_hue_gu10_kitchen_2
+        default_entity_id: light.kuche_hue_gu10_kitchen_2
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_2', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_2_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_2
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_2
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_2_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_2
+      - name: Spot Küche 3
+        unique_id: virtual_kuche_hue_gu10_kitchen_3
+        default_entity_id: light.kuche_hue_gu10_kitchen_3
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_3', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_3_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_3
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_3
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_3_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_3
+      - name: Spot Küche 4
+        unique_id: virtual_kuche_hue_gu10_kitchen_4
+        default_entity_id: light.kuche_hue_gu10_kitchen_4
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_4', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_4_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_4
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_4
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_4_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_4
+      - name: Spot Küche 5
+        unique_id: virtual_kuche_hue_gu10_kitchen_5
+        default_entity_id: light.kuche_hue_gu10_kitchen_5
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_5', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_5_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_5
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_5
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_5_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_5
+      - name: Spot Küche 6
+        unique_id: virtual_kuche_hue_gu10_kitchen_6
+        default_entity_id: light.kuche_hue_gu10_kitchen_6
+        state: "{{ is_state('input_boolean.virtual_kuche_hue_gu10_kitchen_6', 'on') }}"
+        level: "{{ states('input_number.virtual_kuche_hue_gu10_kitchen_6_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_6
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_6
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_kuche_hue_gu10_kitchen_6_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_kuche_hue_gu10_kitchen_6
+      - name: Pixar Lampe
+        unique_id: virtual_pixar_lampe
+        default_entity_id: light.pixar_lampe
+        state: "{{ is_state('input_boolean.virtual_pixar_lampe', 'on') }}"
+        level: "{{ states('input_number.virtual_pixar_lampe_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_pixar_lampe
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_pixar_lampe
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_pixar_lampe_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_pixar_lampe
+      - name: Hue Spot
+        unique_id: virtual_schlafzimmer_hue_spot
+        default_entity_id: light.schlafzimmer_hue_spot
+        state: "{{ is_state('input_boolean.virtual_schlafzimmer_hue_spot', 'on') }}"
+        level: "{{ states('input_number.virtual_schlafzimmer_hue_spot_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_hue_spot
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_hue_spot
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_schlafzimmer_hue_spot_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_hue_spot
+      - name: Death Star
+        unique_id: virtual_schlafzimmer_ikea_death_star
+        default_entity_id: light.schlafzimmer_ikea_death_star
+        state: "{{ is_state('input_boolean.virtual_schlafzimmer_ikea_death_star', 'on') }}"
+        level: "{{ states('input_number.virtual_schlafzimmer_ikea_death_star_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_death_star
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_death_star
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_schlafzimmer_ikea_death_star_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_death_star
+      - name: Lampe Ecke
+        unique_id: virtual_schlafzimmer_ikea_schlafzimmer_ecke
+        default_entity_id: light.schlafzimmer_ikea_schlafzimmer_ecke
+        state: "{{ is_state('input_boolean.virtual_schlafzimmer_ikea_schlafzimmer_ecke', 'on') }}"
+        level: "{{ states('input_number.virtual_schlafzimmer_ikea_schlafzimmer_ecke_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_schlafzimmer_ecke
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_schlafzimmer_ecke
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_schlafzimmer_ikea_schlafzimmer_ecke_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_ikea_schlafzimmer_ecke
+      - name: Hinterm Sofa
+        unique_id: virtual_wohnzimmer_hinterm_sofa
+        default_entity_id: light.wohnzimmer_hinterm_sofa
+        state: "{{ is_state('input_boolean.virtual_wohnzimmer_hinterm_sofa', 'on') }}"
+        level: "{{ states('input_number.virtual_wohnzimmer_hinterm_sofa_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_hinterm_sofa
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_hinterm_sofa
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_wohnzimmer_hinterm_sofa_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_hinterm_sofa
+      - name: Pilz
+        unique_id: virtual_wohnzimmer_pilz
+        default_entity_id: light.wohnzimmer_pilz
+        state: "{{ is_state('input_boolean.virtual_wohnzimmer_pilz', 'on') }}"
+        level: "{{ states('input_number.virtual_wohnzimmer_pilz_brightness') | int(255) }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_pilz
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_pilz
+        set_level:
+          - action: input_number.set_value
+            target:
+              entity_id: input_number.virtual_wohnzimmer_pilz_brightness
+            data:
+              value: "{{ [brightness | int(255), 1] | max }}"
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_pilz
   - switch:
       - name: Licht Abstellkammer
         unique_id: virtual_abstellkammer_light_storeroom_output_0
@@ -444,6 +1144,92 @@ template:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.virtual_bad_on_off_schuhheizung
+      # The Shelly plug that powers testbench itself; its twin switches nothing
+      - name: Plug testbench
+        unique_id: virtual_man_cave_shelly_plug_testbench
+        default_entity_id: switch.man_cave_shelly_plug_testbench
+        state: "{{ is_state('input_boolean.virtual_man_cave_shelly_plug_testbench', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_man_cave_shelly_plug_testbench
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_man_cave_shelly_plug_testbench
+      # Devices only the dashboards show (Geräte, Sensoren)
+      - name: Steckdose Eckschreibtisch
+        unique_id: virtual_buro_on_off_eckschreibtisch_licht
+        default_entity_id: switch.buro_on_off_eckschreibtisch_licht
+        state: "{{ is_state('input_boolean.virtual_buro_on_off_eckschreibtisch_licht', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_buro_on_off_eckschreibtisch_licht
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_buro_on_off_eckschreibtisch_licht
+      - name: Licht Abstellkammer 2
+        unique_id: virtual_light_storeroom_output_1
+        default_entity_id: switch.light_storeroom_output_1
+        state: "{{ is_state('input_boolean.virtual_light_storeroom_output_1', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_light_storeroom_output_1
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_light_storeroom_output_1
+      - name: Licht Schlafzimmer
+        unique_id: virtual_schlafzimmer_light_bedroom
+        default_entity_id: switch.schlafzimmer_light_bedroom
+        state: "{{ is_state('input_boolean.virtual_schlafzimmer_light_bedroom', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_light_bedroom
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_schlafzimmer_light_bedroom
+      - name: Steckdose Dekolicht Ei
+        unique_id: virtual_wohnzimmer_on_off_dekolicht_ei
+        default_entity_id: switch.wohnzimmer_on_off_dekolicht_ei
+        state: "{{ is_state('input_boolean.virtual_wohnzimmer_on_off_dekolicht_ei', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_dekolicht_ei
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_dekolicht_ei
+      - name: Steckdose Stern 1
+        unique_id: virtual_wohnzimmer_on_off_stern_1
+        default_entity_id: switch.wohnzimmer_on_off_stern_1
+        state: "{{ is_state('input_boolean.virtual_wohnzimmer_on_off_stern_1', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_stern_1
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_stern_1
+      - name: Steckdose Stern 2
+        unique_id: virtual_wohnzimmer_on_off_stern_2
+        default_entity_id: switch.wohnzimmer_on_off_stern_2
+        state: "{{ is_state('input_boolean.virtual_wohnzimmer_on_off_stern_2', 'on') }}"
+        turn_on:
+          - action: input_boolean.turn_on
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_stern_2
+        turn_off:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.virtual_wohnzimmer_on_off_stern_2
   - cover:
       - name: Rollladen Schlafzimmer
         unique_id: virtual_schlafzimmer_shutter_bedroom
@@ -576,8 +1362,33 @@ template:
         default_entity_id: binary_sensor.wohnzimmer_openclose_terrace
         state: "{{ is_state('input_boolean.virtual_wohnzimmer_openclose_terrace', 'on') }}"
         device_class: door
+      # Devices only the dashboards show (Geräte, Sensoren)
+      - name: Wassermelder
+        unique_id: virtual_abstellkammer_water_leakage_sensor
+        default_entity_id: binary_sensor.abstellkammer_water_leakage_sensor
+        state: "{{ is_state('input_boolean.virtual_abstellkammer_water_leakage_sensor', 'on') }}"
+        device_class: moisture
+      - name: Internet (FRITZ!Box)
+        unique_id: virtual_fritz_box_7490_verbindung
+        default_entity_id: binary_sensor.fritz_box_7490_verbindung
+        state: "{{ is_state('input_boolean.virtual_fritz_box_7490_verbindung', 'on') }}"
+        device_class: connectivity
 
   - sensor:
+      - name: Plug testbench Leistung
+        unique_id: virtual_man_cave_shelly_plug_testbench_leistung
+        default_entity_id: sensor.man_cave_shelly_plug_testbench_leistung
+        state: "{{ states('input_number.virtual_man_cave_shelly_plug_testbench_leistung') }}"
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: W
+      - name: Plug testbench Energie
+        unique_id: virtual_man_cave_shelly_plug_testbench_energie
+        default_entity_id: sensor.man_cave_shelly_plug_testbench_energie
+        state: "{{ states('input_number.virtual_man_cave_shelly_plug_testbench_energie') }}"
+        device_class: energy
+        state_class: total_increasing
+        unit_of_measurement: kWh
       - name: Lichtsensor Wohnzimmer
         unique_id: virtual_wohnzimmer_lichtsensor_wohnzimmer
         default_entity_id: sensor.wohnzimmer_lichtsensor_wohnzimmer
@@ -667,6 +1478,139 @@ template:
         default_entity_id: sensor.garten_aussentemperatur2_2
         state: "{{ states('input_number.virtual_garten_aussentemperatur2_2') }}"
         device_class: humidity
+        unit_of_measurement: "%"
+      # Devices only the dashboards show (Geräte, Sensoren)
+      - name: Lichtsensor Büro
+        unique_id: virtual_buro_lichtsensor_buro
+        default_entity_id: sensor.buro_lichtsensor_buro
+        state: "{{ states('input_number.virtual_buro_lichtsensor_buro') }}"
+        device_class: illuminance
+        unit_of_measurement: lx
+      - name: Bewegungsmelder Batterie
+        unique_id: virtual_abstellkammer_bewegung_abstellkammer_battery
+        default_entity_id: sensor.abstellkammer_bewegung_abstellkammer_battery
+        state: "{{ states('input_number.virtual_abstellkammer_bewegung_abstellkammer_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Wassermelder Batterie
+        unique_id: virtual_abstellkammer_water_leakage_sensor_battery
+        default_entity_id: sensor.abstellkammer_water_leakage_sensor_battery
+        state: "{{ states('input_number.virtual_abstellkammer_water_leakage_sensor_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Klima Bad Batterie
+        unique_id: virtual_bad_bath_battery
+        default_entity_id: sensor.bad_bath_battery
+        state: "{{ states('input_number.virtual_bad_bath_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Dimmer Umziehen Batterie
+        unique_id: virtual_bad_dimmer_change_clothing_battery
+        default_entity_id: sensor.bad_dimmer_change_clothing_battery
+        state: "{{ states('input_number.virtual_bad_dimmer_change_clothing_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Klima Büro Batterie
+        unique_id: virtual_buro_buro_battery
+        default_entity_id: sensor.buro_buro_battery
+        state: "{{ states('input_number.virtual_buro_buro_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Schalter Schreibtisch Büro Batterie
+        unique_id: virtual_buro_button_desk_office_battery
+        default_entity_id: sensor.buro_button_desk_office_battery
+        state: "{{ states('input_number.virtual_buro_button_desk_office_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Taster Rollladen Büro Batterie
+        unique_id: virtual_buro_button_shutter_office_battery
+        default_entity_id: sensor.buro_button_shutter_office_battery
+        state: "{{ states('input_number.virtual_buro_button_shutter_office_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Lichtsensor Büro Batterie
+        unique_id: virtual_buro_lichtsensor_buro_battery
+        default_entity_id: sensor.buro_lichtsensor_buro_battery
+        state: "{{ states('input_number.virtual_buro_lichtsensor_buro_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Schalter Eckschreibtisch Batterie
+        unique_id: virtual_buro_switch_eckschreibtisch_battery
+        default_entity_id: sensor.buro_switch_eckschreibtisch_battery
+        state: "{{ states('input_number.virtual_buro_switch_eckschreibtisch_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Schalter Tag/Nacht Batterie
+        unique_id: virtual_flur_switch_day_night_corridor_battery
+        default_entity_id: sensor.flur_switch_day_night_corridor_battery
+        state: "{{ states('input_number.virtual_flur_switch_day_night_corridor_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Außentemperatur 2 Batterie
+        unique_id: virtual_garten_aussentemperatur2_battery
+        default_entity_id: sensor.garten_aussentemperatur2_battery
+        state: "{{ states('input_number.virtual_garten_aussentemperatur2_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Außentemperatur Batterie
+        unique_id: virtual_garten_aussentemperatur_battery
+        default_entity_id: sensor.garten_aussentemperatur_battery
+        state: "{{ states('input_number.virtual_garten_aussentemperatur_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Klima Schlafzimmer 2 Batterie
+        unique_id: virtual_schlafzimmer_schlafzimmer2_battery
+        default_entity_id: sensor.schlafzimmer_schlafzimmer2_battery
+        state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer2_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Klima Schlafzimmer Batterie
+        unique_id: virtual_schlafzimmer_schlafzimmer_battery
+        default_entity_id: sensor.schlafzimmer_schlafzimmer_battery
+        state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Schalter Umziehen (Bett) Batterie
+        unique_id: virtual_schlafzimmer_switch_change_clothing_bed_battery
+        default_entity_id: sensor.schlafzimmer_switch_change_clothing_bed_battery
+        state: "{{ states('input_number.virtual_schlafzimmer_switch_change_clothing_bed_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Taster Dekolicht Batterie
+        unique_id: virtual_wohnzimmer_button_on_off_dekolight_battery
+        default_entity_id: sensor.wohnzimmer_button_on_off_dekolight_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_button_on_off_dekolight_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Taster Lied überspringen Batterie
+        unique_id: virtual_wohnzimmer_button_skip_song_battery
+        default_entity_id: sensor.wohnzimmer_button_skip_song_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_button_skip_song_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Lichtsensor Wohnzimmer Batterie
+        unique_id: virtual_wohnzimmer_lichtsensor_wohnzimmer_battery
+        default_entity_id: sensor.wohnzimmer_lichtsensor_wohnzimmer_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_lichtsensor_wohnzimmer_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Terrassentür Batterie
+        unique_id: virtual_wohnzimmer_openclose_terrace_battery
+        default_entity_id: sensor.wohnzimmer_openclose_terrace_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_openclose_terrace_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Schalter Dekolichter Batterie
+        unique_id: virtual_wohnzimmer_switch_on_off_dekolights_battery
+        default_entity_id: sensor.wohnzimmer_switch_on_off_dekolights_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_switch_on_off_dekolights_battery') }}"
+        device_class: battery
+        unit_of_measurement: "%"
+      - name: Klima Wohnzimmer Batterie
+        unique_id: virtual_wohnzimmer_wohnzimmer_battery
+        default_entity_id: sensor.wohnzimmer_wohnzimmer_battery
+        state: "{{ states('input_number.virtual_wohnzimmer_wohnzimmer_battery') }}"
+        device_class: battery
         unit_of_measurement: "%"
 
 script:

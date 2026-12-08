@@ -1,0 +1,109 @@
+# The Shelly plug that powers testbench, so it can be started remotely, and its power use. Switching off cuts the
+# power without a shutdown, so it asks first; switching on doesn't. No card toggles the plug on a tap, and the
+# plug's tile opens no dialog, since that dialog's toggle would switch it off without asking.
+# The entity ids come from the plug's area and name in Home Assistant.
+title: Testbench
+views:
+  - title: Testbench
+    path: testbench
+    icon: mdi:raspberry-pi
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Strom
+            icon: mdi:power-plug
+          - type: tile
+            entity: switch.man_cave_shelly_plug_testbench
+            name: Testbench
+            icon: mdi:raspberry-pi
+            state_color: true
+            tap_action:
+              action: none
+            icon_tap_action:
+              action: none
+          - type: button
+            name: Einschalten
+            icon: mdi:power
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: switch.turn_on
+              target:
+                entity_id: switch.man_cave_shelly_plug_testbench
+            visibility:
+              - condition: state
+                entity: switch.man_cave_shelly_plug_testbench
+                state: "off"
+          - type: button
+            name: Ausschalten
+            icon: mdi:power-off
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: switch.turn_off
+              target:
+                entity_id: switch.man_cave_shelly_plug_testbench
+              confirmation:
+                text: >-
+                  Das schaltet den Strom von testbench sofort ab, ohne ihn herunterzufahren. Laufende Arbeit geht
+                  verloren. Wirklich ausschalten?
+            visibility:
+              - condition: state
+                entity: switch.man_cave_shelly_plug_testbench
+                state: "on"
+      - type: grid
+        cards:
+          - type: heading
+            heading: Verbrauch
+            icon: mdi:flash
+          - type: tile
+            entity: sensor.man_cave_shelly_plug_testbench_leistung
+            name: Leistung
+          - type: tile
+            entity: sensor.man_cave_shelly_plug_testbench_energie
+            name: Energie gesamt
+          - type: history-graph
+            title: Leistung, letzte 24 Stunden
+            hours_to_show: 24
+            entities:
+              - entity: sensor.man_cave_shelly_plug_testbench_leistung
+                name: Leistung
+      - type: grid
+        cards:
+          - type: heading
+            heading: Langzeit
+            icon: mdi:chart-bar
+          - type: statistics-graph
+            title: Energie pro Tag
+            chart_type: bar
+            period: day
+            days_to_show: 30
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.man_cave_shelly_plug_testbench_energie
+                name: Energie
+          - type: statistics-graph
+            title: Energie pro Monat
+            chart_type: bar
+            period: month
+            days_to_show: 365
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.man_cave_shelly_plug_testbench_energie
+                name: Energie
+          - type: statistics-graph
+            title: Leistung, Stundenmittel der letzten 7 Tage
+            chart_type: line
+            period: hour
+            days_to_show: 7
+            stat_types:
+              - mean
+              - max
+            entities:
+              - entity: sensor.man_cave_shelly_plug_testbench_leistung
+                name: Leistung
