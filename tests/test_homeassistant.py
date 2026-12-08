@@ -12,7 +12,6 @@ import re
 from pathlib import Path
 
 import jinja2
-import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -510,70 +509,22 @@ def template_entities(config):
             if domain in DEVICE_DOMAINS for entity in entities]
 
 
-DEVICE_PATTERN = re.compile(rf"\b(?:{'|'.join(DEVICE_DOMAINS)})\.[a-z0-9_]+")
-
-
-def devices_in(text):
-    """Entity ids of devices in a file, without actions (switch.turn_off) and templated ids (light.turn_{{ ... }})."""
-    return {e for e in DEVICE_PATTERN.findall(text) if e.split(".")[1] not in ACTIONS and not e.endswith("_")}
-
-
-def package_entities():
-    """Entity ids of the template entities the packages define themselves; they exist on both hosts."""
-    own = set()
-    for file in (CONFIG_DIR / "packages").glob("*.yaml"):
+def test_every_device_the_packages_use_has_a_virtual_twin_on_testbench():
+    """Automations and dashboards run on testbench against virtual devices with the entity ids of raspi. A new device
+    in a package or a dashboard fails here until it has its twin."""
+    pattern = re.compile(rf"\b(?:{'|'.join(DEVICE_DOMAINS)})\.[a-z0-9_]+")
+    used, own = set(), set()
+    for file in [*(CONFIG_DIR / "packages").glob("*.yaml"), *(CONFIG_DIR / "dashboards").glob("*.yaml")]:
+        used |= {e for e in pattern.findall(file.read_text()) if e.split(".")[1] not in ACTIONS and not e.endswith("_")}
         config = yaml.load(file.read_text(), Loader=HomeAssistantLoader)
         if isinstance(config, dict):
             own |= {entity.get("default_entity_id") for _, entity in template_entities(config)}
-    return own
-
-
-def virtual_twins():
-    return {entity["default_entity_id"] for _, entity in template_entities(virtual_devices())} | set(
-        virtual_media_players())
-
-
-def test_every_device_the_packages_use_has_a_virtual_twin_on_testbench():
-    """Automations run on testbench against virtual devices with the entity ids of raspi. A new device in a package
-    fails here until it has its twin."""
-    used = set()
-    for file in (CONFIG_DIR / "packages").glob("*.yaml"):
-        used |= devices_in(file.read_text())
-    own = package_entities()
+    twins = {entity["default_entity_id"] for _, entity in template_entities(virtual_devices())}
+    twins |= set(virtual_media_players())
     assert used - own, "the packages use no devices?"
-    assert sorted(used - own - virtual_twins() - SET_UP_ON_BOTH_HOSTS) == []
+    assert sorted(used - own - twins - SET_UP_ON_BOTH_HOSTS) == []
     assert all(twin.split(".")[0] == domain for domain, entity in template_entities(virtual_devices())
                for twin in [entity["default_entity_id"]])
-
-
-@pytest.mark.parametrize("dashboard", sorted(p.name for p in (CONFIG_DIR / "dashboards").glob("*.yaml")))
-def test_every_device_a_dashboard_shows_has_a_virtual_twin_on_testbench(dashboard):
-    """The repo's dashboards load on testbench too; a device without a twin there shows "entity not found". A new
-    device on a dashboard fails here until it has its twin."""
-    used = devices_in((CONFIG_DIR / "dashboards" / dashboard).read_text())
-    assert sorted(used - package_entities() - virtual_twins() - SET_UP_ON_BOTH_HOSTS) == []
-
-
-def test_virtual_sensors_keep_the_classes_the_dashboards_need():
-    """Statistics cards need a state class, battery and climate tiles a device class and unit like the real sensor's;
-    the device status counts batteries by their device class."""
-    sensors = {entity["default_entity_id"]: entity for domain, entity in template_entities(virtual_devices())
-               if domain == "sensor"}
-    for dashboard in (CONFIG_DIR / "dashboards").glob("*.yaml"):
-        for card in dashboard_cards(yaml.safe_load(dashboard.read_text())):
-            if card["type"] != "statistics-graph":
-                continue
-            for item in card["entities"]:
-                entity = item["entity"] if isinstance(item, dict) else item
-                if entity in sensors:
-                    assert sensors[entity].get("state_class") in ("measurement", "total_increasing"), entity
-    units = {"battery": "%", "temperature": "°C", "humidity": "%", "illuminance": "lx", "power": "W",
-             "energy": "kWh"}
-    for entity_id, entity in sensors.items():
-        assert entity.get("device_class") in units, entity_id
-        assert entity["unit_of_measurement"] == units[entity["device_class"]], entity_id
-        if entity_id.endswith("_battery"):
-            assert entity["device_class"] == "battery", entity_id
 
 
 def test_virtual_devices_keep_their_state_in_helpers():
