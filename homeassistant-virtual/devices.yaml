@@ -9,7 +9,8 @@
 # helper, a plug's plugging in through its plugged_in helper. Buttons have no state: the script
 # virtual_button_press fires their deconz_event. A Sonos speaker plays while its helper is on and counts its
 # skipped tracks in a second one.
-# tests/test_homeassistant.py fails when a package or a dashboard uses a device without a twin here.
+# tests/test_homeassistant.py fails when a package or a dashboard uses a device without a twin here. Sensors keep
+# the device and state classes of the real ones, so the statistics cards of the Sensoren dashboard fill on testbench.
 
 input_boolean:
   virtual_man_cave_shelly_plug_testbench:
@@ -1394,90 +1395,105 @@ template:
         default_entity_id: sensor.wohnzimmer_lichtsensor_wohnzimmer
         state: "{{ states('input_number.virtual_wohnzimmer_lichtsensor_wohnzimmer') }}"
         device_class: illuminance
+        state_class: measurement
         unit_of_measurement: lx
       - name: Wohnzimmer Temperatur
         unique_id: virtual_wohnzimmer_wohnzimmer_2
         default_entity_id: sensor.wohnzimmer_wohnzimmer_2
         state: "{{ states('input_number.virtual_wohnzimmer_wohnzimmer_2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Außentemperatur2
         unique_id: virtual_garten_aussentemperatur2
         default_entity_id: sensor.garten_aussentemperatur2
         state: "{{ states('input_number.virtual_garten_aussentemperatur2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Wohnzimmer Luftfeuchtigkeit
         unique_id: virtual_wohnzimmer_wohnzimmer
         default_entity_id: sensor.wohnzimmer_wohnzimmer
         state: "{{ states('input_number.virtual_wohnzimmer_wohnzimmer') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schlafzimmer Temperatur
         unique_id: virtual_schlafzimmer_schlafzimmer_2
         default_entity_id: sensor.schlafzimmer_schlafzimmer_2
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer_2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Schlafzimmer Luftfeuchtigkeit
         unique_id: virtual_schlafzimmer_schlafzimmer
         default_entity_id: sensor.schlafzimmer_schlafzimmer
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schlafzimmer2 Temperatur
         unique_id: virtual_schlafzimmer_schlafzimmer2
         default_entity_id: sensor.schlafzimmer_schlafzimmer2
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Schlafzimmer2 Luftfeuchtigkeit
         unique_id: virtual_schlafzimmer_schlafzimmer2_2
         default_entity_id: sensor.schlafzimmer_schlafzimmer2_2
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer2_2') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Büro Temperatur
         unique_id: virtual_buro_buro_2
         default_entity_id: sensor.buro_buro_2
         state: "{{ states('input_number.virtual_buro_buro_2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Büro Luftfeuchtigkeit
         unique_id: virtual_buro_buro
         default_entity_id: sensor.buro_buro
         state: "{{ states('input_number.virtual_buro_buro') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Bath Temperatur
         unique_id: virtual_bad_bath_2
         default_entity_id: sensor.bad_bath_2
         state: "{{ states('input_number.virtual_bad_bath_2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Bath Luftfeuchtigkeit
         unique_id: virtual_bad_bath
         default_entity_id: sensor.bad_bath
         state: "{{ states('input_number.virtual_bad_bath') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Außentemperatur Temperatur
         unique_id: virtual_garten_aussentemperatur_2
         default_entity_id: sensor.garten_aussentemperatur_2
         state: "{{ states('input_number.virtual_garten_aussentemperatur_2') }}"
         device_class: temperature
+        state_class: measurement
         unit_of_measurement: °C
       - name: Außentemperatur Luftfeuchtigkeit
         unique_id: virtual_garten_aussentemperatur
         default_entity_id: sensor.garten_aussentemperatur
         state: "{{ states('input_number.virtual_garten_aussentemperatur') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Außentemperatur2 Luftfeuchtigkeit
         unique_id: virtual_garten_aussentemperatur2_2
         default_entity_id: sensor.garten_aussentemperatur2_2
         state: "{{ states('input_number.virtual_garten_aussentemperatur2_2') }}"
         device_class: humidity
+        state_class: measurement
         unit_of_measurement: "%"
       # Devices only the dashboards show (Geräte, Sensoren)
       - name: Lichtsensor Büro
@@ -1485,132 +1501,154 @@ template:
         default_entity_id: sensor.buro_lichtsensor_buro
         state: "{{ states('input_number.virtual_buro_lichtsensor_buro') }}"
         device_class: illuminance
+        state_class: measurement
         unit_of_measurement: lx
       - name: Bewegungsmelder Batterie
         unique_id: virtual_abstellkammer_bewegung_abstellkammer_battery
         default_entity_id: sensor.abstellkammer_bewegung_abstellkammer_battery
         state: "{{ states('input_number.virtual_abstellkammer_bewegung_abstellkammer_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Wassermelder Batterie
         unique_id: virtual_abstellkammer_water_leakage_sensor_battery
         default_entity_id: sensor.abstellkammer_water_leakage_sensor_battery
         state: "{{ states('input_number.virtual_abstellkammer_water_leakage_sensor_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Klima Bad Batterie
         unique_id: virtual_bad_bath_battery
         default_entity_id: sensor.bad_bath_battery
         state: "{{ states('input_number.virtual_bad_bath_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Dimmer Umziehen Batterie
         unique_id: virtual_bad_dimmer_change_clothing_battery
         default_entity_id: sensor.bad_dimmer_change_clothing_battery
         state: "{{ states('input_number.virtual_bad_dimmer_change_clothing_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Klima Büro Batterie
         unique_id: virtual_buro_buro_battery
         default_entity_id: sensor.buro_buro_battery
         state: "{{ states('input_number.virtual_buro_buro_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schalter Schreibtisch Büro Batterie
         unique_id: virtual_buro_button_desk_office_battery
         default_entity_id: sensor.buro_button_desk_office_battery
         state: "{{ states('input_number.virtual_buro_button_desk_office_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Taster Rollladen Büro Batterie
         unique_id: virtual_buro_button_shutter_office_battery
         default_entity_id: sensor.buro_button_shutter_office_battery
         state: "{{ states('input_number.virtual_buro_button_shutter_office_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Lichtsensor Büro Batterie
         unique_id: virtual_buro_lichtsensor_buro_battery
         default_entity_id: sensor.buro_lichtsensor_buro_battery
         state: "{{ states('input_number.virtual_buro_lichtsensor_buro_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schalter Eckschreibtisch Batterie
         unique_id: virtual_buro_switch_eckschreibtisch_battery
         default_entity_id: sensor.buro_switch_eckschreibtisch_battery
         state: "{{ states('input_number.virtual_buro_switch_eckschreibtisch_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schalter Tag/Nacht Batterie
         unique_id: virtual_flur_switch_day_night_corridor_battery
         default_entity_id: sensor.flur_switch_day_night_corridor_battery
         state: "{{ states('input_number.virtual_flur_switch_day_night_corridor_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Außentemperatur 2 Batterie
         unique_id: virtual_garten_aussentemperatur2_battery
         default_entity_id: sensor.garten_aussentemperatur2_battery
         state: "{{ states('input_number.virtual_garten_aussentemperatur2_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Außentemperatur Batterie
         unique_id: virtual_garten_aussentemperatur_battery
         default_entity_id: sensor.garten_aussentemperatur_battery
         state: "{{ states('input_number.virtual_garten_aussentemperatur_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Klima Schlafzimmer 2 Batterie
         unique_id: virtual_schlafzimmer_schlafzimmer2_battery
         default_entity_id: sensor.schlafzimmer_schlafzimmer2_battery
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer2_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Klima Schlafzimmer Batterie
         unique_id: virtual_schlafzimmer_schlafzimmer_battery
         default_entity_id: sensor.schlafzimmer_schlafzimmer_battery
         state: "{{ states('input_number.virtual_schlafzimmer_schlafzimmer_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schalter Umziehen (Bett) Batterie
         unique_id: virtual_schlafzimmer_switch_change_clothing_bed_battery
         default_entity_id: sensor.schlafzimmer_switch_change_clothing_bed_battery
         state: "{{ states('input_number.virtual_schlafzimmer_switch_change_clothing_bed_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Taster Dekolicht Batterie
         unique_id: virtual_wohnzimmer_button_on_off_dekolight_battery
         default_entity_id: sensor.wohnzimmer_button_on_off_dekolight_battery
         state: "{{ states('input_number.virtual_wohnzimmer_button_on_off_dekolight_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Taster Lied überspringen Batterie
         unique_id: virtual_wohnzimmer_button_skip_song_battery
         default_entity_id: sensor.wohnzimmer_button_skip_song_battery
         state: "{{ states('input_number.virtual_wohnzimmer_button_skip_song_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Lichtsensor Wohnzimmer Batterie
         unique_id: virtual_wohnzimmer_lichtsensor_wohnzimmer_battery
         default_entity_id: sensor.wohnzimmer_lichtsensor_wohnzimmer_battery
         state: "{{ states('input_number.virtual_wohnzimmer_lichtsensor_wohnzimmer_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Terrassentür Batterie
         unique_id: virtual_wohnzimmer_openclose_terrace_battery
         default_entity_id: sensor.wohnzimmer_openclose_terrace_battery
         state: "{{ states('input_number.virtual_wohnzimmer_openclose_terrace_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Schalter Dekolichter Batterie
         unique_id: virtual_wohnzimmer_switch_on_off_dekolights_battery
         default_entity_id: sensor.wohnzimmer_switch_on_off_dekolights_battery
         state: "{{ states('input_number.virtual_wohnzimmer_switch_on_off_dekolights_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
       - name: Klima Wohnzimmer Batterie
         unique_id: virtual_wohnzimmer_wohnzimmer_battery
         default_entity_id: sensor.wohnzimmer_wohnzimmer_battery
         state: "{{ states('input_number.virtual_wohnzimmer_wohnzimmer_battery') }}"
         device_class: battery
+        state_class: measurement
         unit_of_measurement: "%"
 
 script:

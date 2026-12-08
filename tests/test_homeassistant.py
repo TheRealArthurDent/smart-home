@@ -558,6 +558,28 @@ def test_virtual_devices_keep_their_state_in_helpers():
         assert all("initial" not in helper for helper in helpers.values())
 
 
+def test_virtual_sensors_keep_the_classes_the_dashboards_need():
+    """Statistics cards need a state class, battery and climate tiles a device class and unit like the real sensor's;
+    the device status counts batteries by their device class."""
+    sensors = {entity["default_entity_id"]: entity for domain, entity in template_entities(virtual_devices())
+               if domain == "sensor"}
+    for dashboard in (CONFIG_DIR / "dashboards").glob("*.yaml"):
+        for card in dashboard_cards(yaml.safe_load(dashboard.read_text())):
+            if card["type"] != "statistics-graph":
+                continue
+            for item in card["entities"]:
+                entity = item["entity"] if isinstance(item, dict) else item
+                if entity in sensors:
+                    assert sensors[entity].get("state_class") in ("measurement", "total_increasing"), entity
+    units = {"battery": "%", "temperature": "°C", "humidity": "%", "illuminance": "lx", "power": "W",
+             "energy": "kWh"}
+    for entity_id, entity in sensors.items():
+        assert entity.get("device_class") in units, entity_id
+        assert entity["unit_of_measurement"] == units[entity["device_class"]], entity_id
+        if entity_id.endswith("_battery"):
+            assert entity["device_class"] == "battery", entity_id
+
+
 def test_virtual_buttons_fire_the_event_of_a_deconz_button():
     """Buttons have no state; the script fires the deconz_event the automations match by unique_id."""
     script = virtual_devices()["script"]["virtual_button_press"]
