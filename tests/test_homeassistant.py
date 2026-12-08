@@ -510,11 +510,11 @@ def template_entities(config):
 
 
 def test_every_device_the_packages_use_has_a_virtual_twin_on_testbench():
-    """Automations run on testbench against virtual devices with the entity ids of raspi. A new device in a package
-    fails here until it has its twin."""
+    """Automations and dashboards run on testbench against virtual devices with the entity ids of raspi. A new device
+    in a package or a dashboard fails here until it has its twin."""
     pattern = re.compile(rf"\b(?:{'|'.join(DEVICE_DOMAINS)})\.[a-z0-9_]+")
     used, own = set(), set()
-    for file in (CONFIG_DIR / "packages").glob("*.yaml"):
+    for file in [*(CONFIG_DIR / "packages").glob("*.yaml"), *(CONFIG_DIR / "dashboards").glob("*.yaml")]:
         used |= {e for e in pattern.findall(file.read_text()) if e.split(".")[1] not in ACTIONS and not e.endswith("_")}
         config = yaml.load(file.read_text(), Loader=HomeAssistantLoader)
         if isinstance(config, dict):
