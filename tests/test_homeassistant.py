@@ -495,8 +495,9 @@ ACTIONS = {"turn_on", "turn_off", "toggle", "open_cover", "close_cover", "stop_c
 
 
 # Entities of integrations that are no devices and are set up in the UI on testbench as on raspi: Workday
-# (Germany, Bavaria, with the Catholic holidays, so Assumption Day counts as in Node-RED)
-SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor"}
+# (Germany, Bavaria, with the Catholic holidays, so Assumption Day counts as in Node-RED) and the FRITZ!Box, which
+# both reach; a twin would collide with them and get a suffixed entity id
+SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor", "binary_sensor.fritz_box_7490_verbindung"}
 
 
 def virtual_devices():
@@ -556,6 +557,28 @@ def test_virtual_devices_keep_their_state_in_helpers():
             assert f"input_number.{helper}_brightness" in str(entity["set_level"])
     for helpers in (config["input_boolean"], config["input_number"]):
         assert all("initial" not in helper for helper in helpers.values())
+
+
+def test_virtual_sensors_keep_the_classes_the_dashboards_need():
+    """Statistics cards need a state class, battery and climate tiles a device class and unit like the real sensor's;
+    the device status counts batteries by their device class."""
+    sensors = {entity["default_entity_id"]: entity for domain, entity in template_entities(virtual_devices())
+               if domain == "sensor"}
+    for dashboard in (CONFIG_DIR / "dashboards").glob("*.yaml"):
+        for card in dashboard_cards(yaml.safe_load(dashboard.read_text())):
+            if card["type"] != "statistics-graph":
+                continue
+            for item in card["entities"]:
+                entity = item["entity"] if isinstance(item, dict) else item
+                if entity in sensors:
+                    assert sensors[entity].get("state_class") in ("measurement", "total_increasing"), entity
+    units = {"battery": "%", "temperature": "°C", "humidity": "%", "illuminance": "lx", "power": "W",
+             "energy": "kWh"}
+    for entity_id, entity in sensors.items():
+        assert entity.get("device_class") in units, entity_id
+        assert entity["unit_of_measurement"] == units[entity["device_class"]], entity_id
+        if entity_id.endswith("_battery"):
+            assert entity["device_class"] == "battery", entity_id
 
 
 def test_virtual_buttons_fire_the_event_of_a_deconz_button():
