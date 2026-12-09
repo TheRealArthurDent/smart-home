@@ -1,8 +1,8 @@
 # smart-home – the smart home application stack on Raspberry Pi
 
-Docker Compose stack for the smart home itself: ioBroker (with two Redis instances for states and objects),
+Docker Compose stack for the smart home itself: Home Assistant (which replaced ioBroker and Node-RED, #2),
 deCONZ (Zigbee) plus the IKEA firmware downloader, InfluxDB, Telegraf, Grafana (provisioned dashboards and
-alerting), Mosquitto (MQTT) and Home Assistant (next to ioBroker until the migration #2 is done). It runs on the
+alerting) and Mosquitto (MQTT). It runs on the
 same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure stack from
 [infrastructure](https://github.com/TheRealArthurDent/infrastructure).
 
@@ -15,7 +15,7 @@ same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure s
   bash scripts (`deploy.sh`, `run.sh`, `setup/setup.sh`) are gone; Molecule's `prepare.yaml` still simulates hosts
   they set up.
 - **infrastructure provides what this stack depends on**: the external Docker networks `siz` (nginx reverse proxy)
-  and `outbound` (internet via Pi-hole), the nginx vhosts (`grafana.<host>`, `iobroker.<host>`, …), the
+  and `outbound` (internet via Pi-hole), the nginx vhosts (`grafana.<host>`, `homeassistant.<host>`, …), the
   certificates, the restic backups, and the secrets (`/etc/docker/smart-home/secrets/` and `.env`, rendered from
   KeePass by infrastructure's `secrets` role). Without infrastructure's bootstrap on the host, this stack doesn't
   start.
@@ -43,7 +43,7 @@ Never push from a clone of the old repo: it would bring back the old history.
 - `ansible/` – `deploy.yaml`, `inventory/hosts.yaml`, `requirements.yaml` (collections), the role
   `roles/smart_home` (with the `mosquitto_passwd` filter in `filter_plugins/`) and its Molecule scenario
   `molecule/default/`
-- `setup/` – config copied to `/etc/docker/smart-home/` (mosquitto, telegraf, iobroker first-start script);
+- `setup/` – config copied to `/etc/docker/smart-home/` (mosquitto, telegraf);
   `setup/.env.example` lists the keys of the secrets file, without values
 - `homeassistant/` – Home Assistant's `configuration.yaml` and `packages/` (one file per topic with its automations,
   scripts and helpers), mounted read-only; integrations are set up in the UI and live in the volume
@@ -89,8 +89,8 @@ The stack's passwords live in KeePass and reach the Pi through infrastructure's 
 `smart_home` role derives the Mosquitto password file from `mosquitto_password` and `mosquitto_homeassistant_password`,
 one line per user (tasks handling them need `no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in
 the log). A file holds the value as it is: no interpolation, no quoting. `tests/test_secret_files.py` checks the
-wiring. Only what leaves with ioBroker (#2) is still in `/etc/docker/smart-home/.env` (InfluxDB, Grafana, Telegraf's
-Mosquitto password, Redis ports; keys in `setup/.env.example`). Never commit a `.env` file, never read or print one,
+wiring. Only InfluxDB's, Grafana's and Telegraf's Mosquitto password are still in `/etc/docker/smart-home/.env` (keys in
+`setup/.env.example`). Never commit a `.env` file, never read or print one,
 and never put secret values into config files in this repo. A new secret becomes a file in infrastructure's `secrets`
 role (and its KeePass lookup) and goes into `smart_home_secret_files` here.
 

@@ -1,6 +1,6 @@
 # smart-home
 
-Setup for the smart home environment containing mqtt, iobroker and peripherals
+Setup for the smart home environment: Home Assistant, deCONZ, MQTT and the measurements
 
 [![Spell Check](https://github.com/TheRealArthurDent/smart-home/actions/workflows/spell-check.yaml/badge.svg)](https://github.com/TheRealArthurDent/smart-home/actions/workflows/spell-check.yaml)
 [![Grafana Dashboard Lint](https://github.com/TheRealArthurDent/smart-home/actions/workflows/grafana-dashboard-lint.yaml/badge.svg)](https://github.com/TheRealArthurDent/smart-home/actions/workflows/grafana-dashboard-lint.yaml)
@@ -16,22 +16,21 @@ Contents:
   - [raspi is gone (new SSD, reinstall)](#raspi-is-gone-new-ssd-reinstall)
   - [One service lost its data](#one-service-lost-its-data)
   - [Check the stack](#check-the-stack)
-- [ioBroker cheat sheet](#iobroker-cheat-sheet)
 
 ## Overview
 
-`docker-compose.yaml` runs ioBroker (with two Redis instances for states and objects), deCONZ (Zigbee, ConBee stick)
-with the IKEA firmware downloader, InfluxDB, Telegraf, Grafana, Mosquitto and Home Assistant on `raspi`. The Ansible
+`docker-compose.yaml` runs Home Assistant, deCONZ (Zigbee, ConBee stick) with the IKEA firmware downloader, InfluxDB,
+Telegraf, Grafana and Mosquitto on `raspi`. The Ansible
 role `smart_home` (`ansible/`) copies the compose file, `setup/`, `grafana-provisioning/` and `homeassistant/` to
 `/etc/docker/smart-home/` and runs `docker compose up` as project `smart-home`.
 
-Home Assistant runs next to ioBroker until the last automation has moved (#2). Its integrations are set up in its
-UI and live in the volume `homeassistant-config`; `homeassistant/configuration.yaml` and the packages in
-`homeassistant/packages/` (automations, scripts, helpers) come from this repo and are mounted read-only.
+Home Assistant replaced ioBroker and Node-RED (#2). Its integrations are set up in its UI and live in the volume
+`homeassistant-config`; `homeassistant/configuration.yaml` and the packages in `homeassistant/packages/`
+(automations, scripts, helpers) come from this repo and are mounted read-only.
 
 The stack depends on [infrastructure](https://github.com/TheRealArthurDent/infrastructure), whose `bootstrap.yaml`
 must have run on the host first: it provides Docker, the networks `siz` and `outbound`, nginx with the vhosts
-(`https://grafana.raspi`, `https://iobroker.raspi`, `https://deconz.raspi`, `https://homeassistant.raspi`, ...), the
+(`https://grafana.raspi`, `https://deconz.raspi`, `https://homeassistant.raspi`, ...), the
 certificate, the restic backups with the restore helper `restic-restore`, and the secrets file
 `/etc/docker/smart-home/.env` (rendered from KeePass; `setup/.env.example` lists its keys). Notes for Claude Code
 are in `CLAUDE.md`.
@@ -89,9 +88,6 @@ from this repo and secrets from KeePass, so only the named volumes need a restor
 | Volume | Holds |
 | --- | --- |
 | `homeassistant-config` | Home Assistant's integrations, devices, users and history (its YAML comes from `homeassistant/`) |
-| `iobroker-storage` | ioBroker with its adapters, instances and scripts |
-| `iobroker-states-redis-storage` | ioBroker's states (current values) |
-| `iobroker-objects-redis-storage` | ioBroker's objects (configuration of adapters and devices) |
 | `deconz-storage` | The Zigbee network (keys, paired devices); without it every device must be paired again |
 | `influxdb-storage` | The measurement history |
 | `grafana-storage` | Users, preferences and alert state (dashboards and alerting come from `grafana-provisioning/`) |
@@ -149,8 +145,8 @@ If the run fails:
 
 ### One service lost its data
 
-The host runs, but one volume is broken or was changed by accident (e.g. ioBroker objects, the Zigbee network, the
-InfluxDB history). Restore just that volume with infrastructure's helper. On the Pi:
+The host runs, but one volume is broken or was changed by accident (e.g. Home Assistant's integrations, the Zigbee
+network, the InfluxDB history). Restore just that volume with infrastructure's helper. On the Pi:
 
 ```sh
 ssh -p 1357 smarthome@192.168.1.2
@@ -167,7 +163,7 @@ ssh -p 1357 smarthome@192.168.1.2
    changes nothing else. Without `--snapshot` it takes the latest one:
 
    ```sh
-   sudo restic-restore stage smart-home/iobroker-objects-redis-storage --snapshot <id>
+   sudo restic-restore stage smart-home/homeassistant-config --snapshot <id>
    sudo restic-restore stage smart-home/deconz-storage --from rsnapshot --snapshot daily.1
    ```
 
@@ -185,8 +181,7 @@ ssh -p 1357 smarthome@192.168.1.2
    sudo restic-restore clean --all
    ```
 
-ioBroker's data is spread over three volumes (`iobroker-storage` and the two Redis volumes). After a broken ioBroker
-restore all three from the same snapshot, so they fit together. `sudo restic-restore --help` lists all commands;
+`sudo restic-restore --help` lists all commands;
 infrastructure's [Restore](https://github.com/TheRealArthurDent/infrastructure/blob/main/ansible/README.md#restore)
 section has the details.
 
@@ -196,22 +191,9 @@ On the Pi, every container should be `Up` (and `healthy` where it has a healthch
 
 ```sh
 docker ps --filter label=com.docker.compose.project=smart-home --format 'table {{.Names}}\t{{.Status}}'
-docker logs --tail 50 iobroker
 docker logs --tail 50 deconz
 docker logs --tail 50 homeassistant
 ```
 
-Then open `https://iobroker.raspi`, `https://grafana.raspi` (recent values in the dashboards) and
+Then open `https://grafana.raspi` (recent values in the dashboards) and
 `https://deconz.raspi` (Zigbee devices reachable) and `https://homeassistant.raspi`.
-
-## ioBroker cheat sheet
-
-Upgrade, on raspi:
-
-```sh
-docker exec -it -u iobroker iobroker /bin/bash
-maintenance --help
-maintenance on
-# ...
-maintenance off
-```

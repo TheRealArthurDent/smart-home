@@ -27,7 +27,6 @@
       register: deployed
       loop:
         - "{{ compose_dir }}/docker-compose.yaml"
-        - "{{ compose_dir }}/setup/iobroker/userscript_firststart.sh"
         - "{{ compose_dir }}/grafana-provisioning/datasources/datasources.yaml"
         - "{{ compose_dir }}/grafana-provisioning/dashboards/provisioned/system.json"
         - "{{ compose_dir }}/homeassistant/configuration.yaml"
@@ -51,18 +50,6 @@
       loop: "{{ deployed.results }}"
       loop_control:
         label: "{{ item.item }}"
-
-    # ioBroker's startup script chowns /opt/userscripts to its uid 1000 on every start and makes the first start
-    # script executable, so the role sets the same, or every run after a container start reports changed.
-    - name: Check the ioBroker first start script has the owner and mode ioBroker gives it
-      vars:
-        script: "{{ deployed.results | selectattr('item', 'search', 'userscript_firststart') | first }}"
-      ansible.builtin.assert:
-        that:
-          - script.stat.uid == 1000
-          - script.stat.gid == 1000
-          - script.stat.mode == '0755'
-        fail_msg: "{{ script.item }} is {{ script.stat.uid }}:{{ script.stat.gid }} {{ script.stat.mode }}, expected 1000:1000 0755"
 
     - name: Stat the config directories
       ansible.builtin.stat:
@@ -161,7 +148,10 @@
       register: stale_files
       loop:
         - grafana-provisioning/alerting/contactpoints.yaml
+        # ioBroker left the stack (#2), and with it its first start script and directory
         - setup/iobroker/obsolete.sh
+        - setup/iobroker/userscript_firststart.sh
+        - setup/iobroker
         # Home Assistant would load a leftover package as if it were still in the repo
         - homeassistant/packages/obsolete.yaml
         # Twins would shadow raspi's real devices
@@ -263,12 +253,9 @@
           - restore_items_stat.stat.pw_name == 'root'
           - restore_items_stat.stat.mode == '0644'
           - items | list | sort == ['grafana-storage', 'homeassistant-config', 'influxdb-storage',
-                                     'iobroker-objects-redis-storage', 'iobroker-states-redis-storage',
-                                     'iobroker-storage', 'mosquitto-storage']
+                                     'mosquitto-storage']
           - items['homeassistant-config'].containers == ['homeassistant']
-          - items['iobroker-storage'].paths == [volumes ~ '/smart-home_iobroker-storage/_data']
-          - items['iobroker-storage'].containers == ['iobroker']
-          - items['iobroker-storage'].preserve == ['.npm']
+          - items['homeassistant-config'].paths == [volumes ~ '/smart-home_homeassistant-config/_data']
           - items['mosquitto-storage'].paths == [volumes ~ '/smart-home_mosquitto-storage/_data']
           - items['mosquitto-storage'].containers == ['mqtt']
           - items['influxdb-storage'].preserve == []

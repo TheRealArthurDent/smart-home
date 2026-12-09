@@ -1,4 +1,4 @@
-# Home Assistant, running next to ioBroker until the last automation has moved (#2).
+# Home Assistant, which replaced ioBroker and Node-RED (#2).
 # Mounted read-only: integrations are set up in the UI and live in the volume (.storage); automations, scripts,
 # helpers and templates are written as packages in packages/ and rolled out by the smart_home role.
 # Location and coordinates are set during onboarding and stay out of this repo.

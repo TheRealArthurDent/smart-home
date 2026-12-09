@@ -1,47 +1,5 @@
 services:
-  # iobroker
-  iobroker:
-    hostname: iobroker
-    container_name: iobroker
-    image: buanet/iobroker:v11.1.0
-    restart: unless-stopped
-    volumes:
-      - iobroker-storage:/opt/iobroker
-      - ./setup/iobroker/userscript_firststart.sh:/opt/userscripts/userscript_firststart.sh
-    environment:
-      - GITHUB_USER=${GITHUB_USER}
-      - GITHUB_EMAIL=${GITHUB_EMAIL}
-    networks:
-      - siz # accessibility by nginx
-      - smart-home # influxdb, mqtt
-      - outbound # internet
-    dns:
-      - 172.30.1.153
-  iobroker-states-redis:
-    hostname: iobroker-states-redis
-    container_name: iobroker-states-redis
-    image: arm64v8/redis:8.10.3-alpine
-    restart: unless-stopped
-    command: redis-server --save 300 1 --loglevel warning --port ${IOBROKER_STATES_REDIS_PORT}
-    volumes:
-      - iobroker-states-redis-storage:/data
-    networks:
-      - smart-home
-    healthcheck:
-      test: [ "CMD", "redis-cli", "-p", "${IOBROKER_STATES_REDIS_PORT}", "--raw", "incr", "ping" ]
-  iobroker-objects-redis:
-    hostname: iobroker-objects-redis
-    container_name: iobroker-objects-redis
-    image: arm64v8/redis:8.10.3-alpine
-    restart: unless-stopped
-    command: redis-server --save 300 1 --loglevel warning --port ${IOBROKER_OBJECTS_REDIS_PORT}
-    volumes:
-      - iobroker-objects-redis-storage:/data
-    networks:
-      - smart-home
-    healthcheck:
-      test: [ "CMD", "redis-cli", "-p", "${IOBROKER_OBJECTS_REDIS_PORT}", "--raw", "incr", "ping" ]
-  # Home Assistant, next to ioBroker until the last automation has moved (#2)
+  # Home Assistant
   homeassistant:
     hostname: homeassistant
     container_name: homeassistant
@@ -101,7 +59,7 @@ services:
       - deconz_vnc_password
     networks:
       - siz # accessibility by nginx
-      - smart-home # iobroker and node-red access
+      - smart-home # Home Assistant
       - outbound # internet
     dns:
       - 172.30.1.153
@@ -213,9 +171,6 @@ services:
       - smart-home
 volumes:
   homeassistant-config:
-  iobroker-storage:
-  iobroker-states-redis-storage:
-  iobroker-objects-redis-storage:
   influxdb-storage:
   grafana-storage:
   deconz-storage:

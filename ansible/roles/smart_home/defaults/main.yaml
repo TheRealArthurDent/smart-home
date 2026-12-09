@@ -5,7 +5,7 @@ smart_home_env_file: "{{ smart_home_dir }}/.env"
 # deploy.sh ran Compose in ~/dev/smart-home, so the running containers belong to the project "smart-home".
 # Keep the name, or Compose would start a second stack whose fixed container names collide.
 smart_home_project_name: smart-home
-# docker-compose.yaml with the files it mounts by relative path (grafana-provisioning/, setup/iobroker/)
+# docker-compose.yaml with the files it mounts by relative path (grafana-provisioning/, homeassistant/)
 smart_home_compose_dir: "{{ smart_home_dir }}/compose"
 # The repo checkout the role copies the stack from: the compose file and setup/ are used as they are, without
 # templated copies.
@@ -20,15 +20,13 @@ smart_home_secret_files:
   - mosquitto_password
   - mosquitto_homeassistant_password
   - homeassistant_secrets.yaml
-# The users of the Mosquitto password file and the secret files holding their passwords. mosquitto is ioBroker's,
-# Telegraf's and the devices' user; Home Assistant has its own (#2), so ioBroker's can go with ioBroker.
+# The users of the Mosquitto password file and the secret files holding their passwords. mosquitto is Telegraf's and
+# the devices' user; Home Assistant has its own (#2).
 smart_home_mosquitto_users:
   - name: mosquitto
     secret: mosquitto_password
   - name: homeassistant
     secret: mosquitto_homeassistant_password
-# The ioBroker image's SETUID/SETGID default; docker-compose.yaml doesn't override them.
-smart_home_iobroker_uid: 1000
 # Services of docker-compose.yaml that `compose up` leaves out on this host, e.g. deconz without its ConBee stick
 smart_home_disabled_services: []
 # Seconds `compose up` waits for every container to run (and be healthy, where it has a healthcheck)
@@ -81,18 +79,6 @@ smart_home_restore_volumes:
     services: [homeassistant]
     preserve: []
     note: Home Assistant's integrations, devices, users and history; its YAML comes from homeassistant/
-  iobroker-storage:
-    services: [iobroker]
-    preserve: [.npm]
-    note: ioBroker with its adapters, instances and scripts
-  iobroker-states-redis-storage:
-    services: [iobroker-states-redis]
-    preserve: []
-    note: ioBroker's states (current values)
-  iobroker-objects-redis-storage:
-    services: [iobroker-objects-redis]
-    preserve: []
-    note: ioBroker's objects (configuration of adapters and devices)
   deconz-storage:
     services: [deconz]
     preserve: []
