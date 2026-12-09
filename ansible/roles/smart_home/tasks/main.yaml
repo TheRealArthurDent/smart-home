@@ -154,17 +154,11 @@
     mode: '0644'
   register: smart_home_compose_file
 
-# ioBroker runs it on its first start only, so a change needs no restart. Its startup script chowns the mounted
-# file to the ioBroker user and makes it executable on every start (and fails on a read-only mount), so the role
-# sets the same instead of flipping it back each run.
-- name: Ensure the ioBroker first start script is present
-  ansible.builtin.copy:
-    src: "{{ smart_home_repo_dir }}/setup/iobroker"
-    dest: "{{ smart_home_compose_dir }}/setup/"
-    owner: "{{ smart_home_iobroker_uid }}"
-    group: "{{ smart_home_iobroker_uid }}"
-    mode: '0755'
-    directory_mode: '0755'
+# ioBroker left the stack (#2); its first start script's directory isn't synced anymore.
+- name: Ensure the ioBroker first start script is absent
+  ansible.builtin.file:
+    path: "{{ smart_home_compose_dir }}/setup/iobroker"
+    state: absent
 
 # Grafana doesn't rescan dashboards (updateIntervalSeconds: 0), so a change needs a restart.
 - name: Ensure the Grafana provisioning is present
@@ -305,7 +299,7 @@
 # copy only adds and updates, so files the repo dropped would stay, and Grafana provisions every file it finds.
 - name: Remove files the repo no longer has
   vars:
-    smart_home_synced_dirs: [grafana-provisioning, setup/iobroker, homeassistant]
+    smart_home_synced_dirs: [grafana-provisioning, homeassistant]
   block:
     - name: Find the files of the synced directories in the repo
       ansible.builtin.find:
@@ -331,7 +325,7 @@
       register: smart_home_host_files
       when: smart_home_synced_stat.results | selectattr('stat.exists') | list | length > 0
 
-    # Grafana and Home Assistant are the ones to restart; an obsolete ioBroker first start script needs nothing.
+    # Grafana and Home Assistant are the ones to restart.
     # Each restart handler skips a service that isn't up.
     - name: Ensure files the repo dropped are absent
       ansible.builtin.file:
@@ -439,8 +433,7 @@
         dependencies: false
         state: present
         pull: policy
-        # Fail instead of reporting changed when a container crash-loops or stays unhealthy. ioBroker's first
-        # start installs packages, hence the generous timeout.
+        # Fail instead of reporting changed when a container crash-loops or stays unhealthy.
         wait: true
         wait_timeout: "{{ smart_home_wait_timeout }}"
       when:

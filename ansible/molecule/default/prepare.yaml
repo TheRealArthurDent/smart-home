@@ -124,6 +124,8 @@
       loop:
         - grafana-provisioning/alerting/contactpoints.yaml
         - setup/iobroker/obsolete.sh
+        # ioBroker's first start script, from before ioBroker left the stack (#2)
+        - setup/iobroker/userscript_firststart.sh
         - homeassistant/packages/obsolete.yaml
         # Virtual devices on a host that doesn't want them (raspi), e.g. after the variable was set by mistake
         - homeassistant-virtual/devices.yaml

@@ -55,8 +55,3 @@ def test_each_volume_says_what_it_keeps_from_a_restore():
         assert isinstance(item["preserve"], list), volume
         assert all(not pattern.startswith("/") for pattern in item["preserve"]), volume
         assert item["note"], volume
-
-
-def test_iobroker_keeps_its_npm_cache():
-    """infrastructure's excludes.j2 leaves out smart-home_iobroker-storage/_data/.npm."""
-    assert ".npm" in restore_volumes()["iobroker-storage"]["preserve"]

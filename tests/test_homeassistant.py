@@ -1,4 +1,4 @@
-"""Home Assistant runs next to ioBroker until the last automation has moved (#2).
+"""Home Assistant, which replaced ioBroker and Node-RED (#2).
 
 Its UI state (integrations, devices, users, history) lives in a named volume; everything written by hand
 (configuration.yaml, the packages with automations, scripts and helpers) comes from this repo and is mounted

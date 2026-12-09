@@ -72,3 +72,15 @@ def test_no_container_mounts_the_docker_socket():
     assert mounting == []
     config = (ROOT / "setup" / "telegraf" / "telegraf.conf").read_text()
     assert not re.search(r"^\s*\[\[inputs\.docker\]\]", config, re.MULTILINE)
+
+
+def test_iobroker_and_its_redis_are_gone():
+    """Home Assistant took over every automation (#2); ioBroker, Node-RED (an ioBroker adapter) and the two Redis
+    left the stack, and with them their env keys and the first start script."""
+    stack = yaml.safe_load((ROOT / "docker-compose.yaml").read_text())
+    assert not [s for s in stack["services"] if "iobroker" in s]
+    assert not [v for v in stack["volumes"] if "iobroker" in v]
+    env_keys = (ROOT / "setup" / ".env.example").read_text()
+    for key in ("IOBROKER_STATES_REDIS_PORT", "IOBROKER_OBJECTS_REDIS_PORT", "GITHUB_USER", "GITHUB_EMAIL"):
+        assert key not in env_keys, key
+    assert not (ROOT / "setup" / "iobroker").exists()
