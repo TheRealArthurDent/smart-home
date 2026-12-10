@@ -5,6 +5,8 @@ services:
     container_name: homeassistant
     image: homeassistant/home-assistant:2026.11.2
     restart: unless-stopped
+    # Time for the recorder to close its database; Docker kills the container after 10 s by default
+    stop_grace_period: 2m
     volumes:
       - homeassistant-config:/config
       - ./homeassistant/configuration.yaml:/config/configuration.yaml:ro
