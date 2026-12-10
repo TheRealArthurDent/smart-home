@@ -73,8 +73,8 @@ run ends with `changed=0`:
 ```
 
 What the role does on every run: it keeps the Mosquitto password file in line with the secret files
-`mosquitto_password` (user `mosquitto`) and `mosquitto_homeassistant_password` (user `homeassistant`), copies the config (and
-removes files the repo dropped), restores the volumes on a fresh host (see
+`mosquitto_password` (user `mosquitto`) and `mosquitto_homeassistant_password` (user `homeassistant`), copies the
+config (and removes files the repo dropped), restores the volumes on a fresh host (see
 [raspi is gone](#raspi-is-gone-new-ssd-reinstall)) and runs `docker compose up`. A container stopped by hand stays
 stopped and only produces a warning. Services listed in `smart_home_disabled_services` (`inventory/hosts.yaml`) are
 left out, e.g. `deconz` on testbench.
