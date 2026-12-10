@@ -1,9 +1,8 @@
 # smart-home
 
-Setup for the smart home environment: Home Assistant, deCONZ, MQTT and the measurements
+Setup for the smart home environment: Home Assistant, deCONZ and MQTT
 
 [![Spell Check](https://github.com/TheRealArthurDent/smart-home/actions/workflows/spell-check.yaml/badge.svg)](https://github.com/TheRealArthurDent/smart-home/actions/workflows/spell-check.yaml)
-[![Grafana Dashboard Lint](https://github.com/TheRealArthurDent/smart-home/actions/workflows/grafana-dashboard-lint.yaml/badge.svg)](https://github.com/TheRealArthurDent/smart-home/actions/workflows/grafana-dashboard-lint.yaml)
 
 Contents:
 
@@ -19,18 +18,19 @@ Contents:
 
 ## Overview
 
-`docker-compose.yaml` runs Home Assistant, deCONZ (Zigbee, ConBee stick) with the IKEA firmware downloader, InfluxDB,
-Telegraf, Grafana and Mosquitto on `raspi`. The Ansible
-role `smart_home` (`ansible/`) copies the compose file, `setup/`, `grafana-provisioning/` and `homeassistant/` to
+`docker-compose.yaml` runs Home Assistant, deCONZ (Zigbee, ConBee stick) with the IKEA firmware downloader, and
+Mosquitto on `raspi`. The Ansible
+role `smart_home` (`ansible/`) copies the compose file, `setup/` and `homeassistant/` to
 `/etc/docker/smart-home/` and runs `docker compose up` as project `smart-home`.
 
-Home Assistant replaced ioBroker and Node-RED (#2). Its integrations are set up in its UI and live in the volume
+Home Assistant replaced ioBroker and Node-RED (#2), and its dashboards and alerts the old InfluxDB, Telegraf and
+Grafana. Its integrations are set up in its UI and live in the volume
 `homeassistant-config`; `homeassistant/configuration.yaml` and the packages in `homeassistant/packages/`
 (automations, scripts, helpers) come from this repo and are mounted read-only.
 
 The stack depends on [infrastructure](https://github.com/TheRealArthurDent/infrastructure), whose `bootstrap.yaml`
 must have run on the host first: it provides Docker, the networks `siz` and `outbound`, nginx with the vhosts
-(`https://grafana.raspi`, `https://deconz.raspi`, `https://homeassistant.raspi`, ...), the
+(`https://deconz.raspi`, `https://homeassistant.raspi`, ...), the
 certificate, the restic backups with the restore helper `restic-restore`, and the secrets file
 `/etc/docker/smart-home/.env` (rendered from KeePass; `setup/.env.example` lists its keys). Notes for Claude Code
 are in `CLAUDE.md`.
@@ -72,8 +72,8 @@ run ends with `changed=0`:
 ../.venv/bin/ansible-playbook deploy.yaml --limit raspi
 ```
 
-What the role does on every run: it keeps the Mosquitto password file in line with `MOSQUITTO_PASSWD` (user
-`mosquitto`) and `MOSQUITTO_HOMEASSISTANT_PASSWD` (user `homeassistant`) from the `.env`, copies the config (and
+What the role does on every run: it keeps the Mosquitto password file in line with the secret files
+`mosquitto_password` (user `mosquitto`) and `mosquitto_homeassistant_password` (user `homeassistant`), copies the config (and
 removes files the repo dropped), restores the volumes on a fresh host (see
 [raspi is gone](#raspi-is-gone-new-ssd-reinstall)) and runs `docker compose up`. A container stopped by hand stays
 stopped and only produces a warning. Services listed in `smart_home_disabled_services` (`inventory/hosts.yaml`) are
@@ -89,8 +89,6 @@ from this repo and secrets from KeePass, so only the named volumes need a restor
 | --- | --- |
 | `homeassistant-config` | Home Assistant's integrations, devices, users and history (its YAML comes from `homeassistant/`) |
 | `deconz-storage` | The Zigbee network (keys, paired devices); without it every device must be paired again |
-| `influxdb-storage` | The measurement history |
-| `grafana-storage` | Users, preferences and alert state (dashboards and alerting come from `grafana-provisioning/`) |
 | `mosquitto-storage` | Retained messages and persistent sessions |
 
 The list is `smart_home_restore_volumes` in `ansible/roles/smart_home/defaults/main.yaml`.
@@ -146,7 +144,7 @@ If the run fails:
 ### One service lost its data
 
 The host runs, but one volume is broken or was changed by accident (e.g. Home Assistant's integrations, the Zigbee
-network, the InfluxDB history). Restore just that volume with infrastructure's helper. On the Pi:
+network, Home Assistant's history). Restore just that volume with infrastructure's helper. On the Pi:
 
 ```sh
 ssh -p 1357 smarthome@192.168.1.2
@@ -195,5 +193,5 @@ docker logs --tail 50 deconz
 docker logs --tail 50 homeassistant
 ```
 
-Then open `https://grafana.raspi` (recent values in the dashboards) and
-`https://deconz.raspi` (Zigbee devices reachable) and `https://homeassistant.raspi`.
+Then open `https://deconz.raspi` (Zigbee devices reachable) and `https://homeassistant.raspi` (recent values in the
+dashboards).
