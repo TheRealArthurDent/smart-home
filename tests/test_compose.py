@@ -78,3 +78,9 @@ def test_influxdb_telegraf_and_grafana_are_gone():
         assert key not in env_keys, key
     for path in ("setup/telegraf", "grafana-provisioning", ".github/workflows/grafana-dashboard-lint.yaml"):
         assert not (ROOT / path).exists(), path
+
+
+def test_home_assistant_gets_time_to_shut_down_cleanly():
+    """With Docker's default 10 s, Home Assistant is killed before the recorder closes its SQLite database, and every
+    restart logs an unclean shutdown."""
+    assert service("homeassistant")["stop_grace_period"] == "2m"
