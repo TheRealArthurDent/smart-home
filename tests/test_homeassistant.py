@@ -343,10 +343,17 @@ def test_storeroom_light_follows_the_motion_sensor_with_30_seconds_delay():
     assert set(targets(storeroom["actions"])) == {"switch.abstellkammer_light_storeroom_output_0"}
 
 
-def test_bedroom_wall_switch_switches_the_wake_up_light_and_stops_its_dimming():
+def test_bedroom_wall_switch_switches_the_wake_up_light_and_ends_the_wake_up_with_the_shutter():
+    """Switching off ends a running wake-up as if its time were up: wake_up_end (timer.finished) then opens the bedroom
+    shutter half at once and fully an hour later. A cancel would skip the shutter, as the Tag key does."""
     bedroom = automation("lights", "bedroom_wall_switch")
     assert bedroom["triggers"][0]["entity_id"] == "binary_sensor.schlafzimmer_light_bedroom_eingang_0"
     assert set(targets(bedroom["actions"])) == {"light.schlafzimmer_aufwachlicht", "timer.wake_up_light"}
+    switched_off = bedroom["actions"][0]["else"]
+    timer_actions = [a["action"] for a in switched_off if a.get("target", {}).get("entity_id") == "timer.wake_up_light"]
+    assert timer_actions == ["timer.finish"]
+    assert automation("wakeup", "wake_up_end")["triggers"] == [
+        {"trigger": "event", "event_type": "timer.finished", "event_data": {"entity_id": "timer.wake_up_light"}}]
 
 
 def test_christmas_stars_in_winter():

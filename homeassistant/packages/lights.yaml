@@ -216,8 +216,9 @@ automation:
           - action: light.turn_off
             target:
               entity_id: light.schlafzimmer_aufwachlicht
-          # Switching off by hand ends a running wake-up dimming
-          - action: timer.cancel
+          # Switching off by hand ends a running wake-up as if its time were up, so wake_up_end opens the bedroom
+          # shutter (a cancel, as by the Tag key, would leave it closed); an idle timer stays idle
+          - action: timer.finish
             target:
               entity_id: timer.wake_up_light
 
