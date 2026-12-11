@@ -343,10 +343,12 @@ def test_storeroom_light_follows_the_motion_sensor_with_30_seconds_delay():
     assert set(targets(storeroom["actions"])) == {"switch.abstellkammer_light_storeroom_output_0"}
 
 
-def test_bedroom_wall_switch_switches_the_wake_up_light_and_stops_its_dimming():
+def test_bedroom_wall_switch_switches_the_wake_up_light_but_leaves_the_wake_up_running():
+    """Node-RED's reset from the wall switch was acknowledged and so ignored by the dimmer: the wake-up went on and
+    opened the bedroom shutter at its planned end. Cancelling the timer would skip wake_up_end and the shutter."""
     bedroom = automation("lights", "bedroom_wall_switch")
     assert bedroom["triggers"][0]["entity_id"] == "binary_sensor.schlafzimmer_light_bedroom_eingang_0"
-    assert set(targets(bedroom["actions"])) == {"light.schlafzimmer_aufwachlicht", "timer.wake_up_light"}
+    assert set(targets(bedroom["actions"])) == {"light.schlafzimmer_aufwachlicht"}
 
 
 def test_christmas_stars_in_winter():
