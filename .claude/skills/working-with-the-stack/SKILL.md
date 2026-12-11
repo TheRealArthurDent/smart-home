@@ -1,13 +1,13 @@
 ---
 name: working-with-the-stack
-description: Use when a task in this repo changes or rolls out the smart-home Docker stack (docker-compose.yaml, setup/, ansible/, Home Assistant config, Grafana provisioning, Mosquitto, Telegraf, ioBroker, deCONZ, InfluxDB), deploys to testbench or raspi, or when deciding what can be checked from a cloud container and what the user has to run themselves.
+description: Use when a task in this repo changes or rolls out the smart-home Docker stack (docker-compose.yaml, setup/, ansible/, Home Assistant config, Mosquitto, deCONZ), deploys to testbench or raspi, or when deciding what can be checked from a cloud container and what the user has to run themselves.
 ---
 
 # Working with the smart-home stack
 
 ## Overview
 
-This stack runs the real smart home (Zigbee, MQTT, ioBroker automations, history in InfluxDB) on a Pi that only
+This stack runs the real smart home (Zigbee, MQTT, Home Assistant's automations and history) on a Pi that only
 machines in the home network can reach. It sits on top of infrastructure's infrastructure stack: the networks `siz`
 and `outbound`, the nginx vhosts, certificates, backups and `/etc/docker/smart-home/.env` all come from there.
 Know before you start what you can verify yourself, what only CI can, and what only the user can run.
@@ -19,7 +19,6 @@ First find out where you run: a cloud container (claude.ai/code) or a local sess
 | Check | Cloud container | Local session | CI |
 |---|---|---|---|
 | pytest (`tests/`), pre-commit | yes | yes | pytest yes |
-| `dashboard-linter lint --strict` on a dashboard | only if the binary can be downloaded | yes | yes |
 | Molecule (`ansible/molecule/default`) | rarely: needs a Docker daemon, and the image build needs deb.debian.org, which the proxy may refuse | yes | yes |
 | `ansible-lint --strict` | if `ansible/requirements.yaml` installs (Galaxy may be blocked; `pip install ansible==<version>` ships the collections) | yes | yes |
 | `docker compose config` | only with a dummy env file (copy `setup/.env.example`, fill dummy values) | same | no |
@@ -55,11 +54,9 @@ ssh -p 4242 testuser@192.168.1.7 'docker ps --format "{{.Names}}\t{{.Status}}"' 
   `secrets.yaml`. Reference it here as `${VAR}`; never write a value into the repo.
 - **A new web UI needs infrastructure**: nginx vhost, Pi-hole CNAME and certificate SAN are all in infrastructure. The
   container joins the `siz` network here.
-- **The Mosquitto password file** is kept by the role while its entry matches `MOSQUITTO_PASSWD` (the
+- **The Mosquitto password file** is kept by the role while its entry matches the secret file `mosquitto_password` (the
   `mosquitto_passwd` filter re-checks the hash), and rewritten only when the password changed. It belongs to
   uid 1883 (Mosquitto inside the container); the host has no such user, which check mode warns about.
-- **Telegraf reads its passwords from the environment** (`$INFLUXDB_WRITE_PASSWORD`, `$MOSQUITTO_PASSWD` in
-  `telegraf.conf`, passed by Compose); the file holds no secrets.
 - **testbench has no ConBee stick**: `compose up` fails on the missing `/dev/ttyACM0`, so the inventory leaves
   deconz out there (`smart_home_disabled_services`). An unknown name in that list fails the run.
 - **A container stopped by hand stays stopped**: the role leaves an exited container out of `compose up` and its
@@ -68,14 +65,6 @@ ssh -p 4242 testuser@192.168.1.7 'docker ps --format "{{.Names}}\t{{.Status}}"' 
   are left alone.
 - **Memory limits are discarded on the Pi** ("kernel does not support memory limit capabilities"): Raspberry Pi
   OS boots without the memory cgroup unless `cmdline.txt` enables it, so `mem_limit` in the compose file has no effect.
-- **Grafana doesn't rescan dashboards** (`updateIntervalSeconds: 0`, it caused I/O spikes). Changed dashboard
-  JSON takes effect after `docker restart grafana`. `allowUiUpdates: false`: edits in the UI are lost, the JSON
-  in `grafana-provisioning/dashboards/provisioned/` is the source of truth.
-- **Removing an alert rule** from the YAML doesn't delete it in Grafana; use a `deleteRules` entry
-  (template in `grafana-provisioning/alerting/00_delete-rules.yaml`).
-- **Dashboard lint exclusions** are in `grafana-provisioning/dashboards/provisioned/.lint`; add an entry with a
-  reason instead of weakening the CI step.
-- **Dashboard links point to `grafana.raspi`**; on testbench they lead to production.
 - **Container names are fixed** (`container_name:`), and the role sets the Compose project name `smart-home` (the
   name the bash deployment's folder gave it). Any other name would start a second project whose names collide.
 - **Images are pinned** and Renovate updates them; deCONZ and the firmware downloader are pinned by digest.

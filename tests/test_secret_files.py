@@ -62,8 +62,8 @@ def test_mosquitto_passwords_come_from_their_secret_files():
     assert "item.content | b64decode" in remember["ansible.builtin.set_fact"]["smart_home_mosquitto_passwords"]
     assert "dotenv" not in (ROLE / "tasks" / "main.yaml").read_text()
     assert not (ROLE / "filter_plugins" / "dotenv.py").exists()
-    # Telegraf still reads MOSQUITTO_PASSWD from the env file until it leaves the stack (#2)
-    assert "MOSQUITTO_HOMEASSISTANT_PASSWD" not in env_example_keys()
+    # Telegraf, the last one to read a Mosquitto password from the env file, left the stack (#2)
+    assert not [key for key in env_example_keys() if key.startswith("MOSQUITTO")]
 
 
 def test_the_role_checks_every_secret_file_before_it_deploys():

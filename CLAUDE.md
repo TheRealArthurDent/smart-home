@@ -1,27 +1,26 @@
 # smart-home – the smart home application stack on Raspberry Pi
 
 Docker Compose stack for the smart home itself: Home Assistant (which replaced ioBroker and Node-RED, #2),
-deCONZ (Zigbee) plus the IKEA firmware downloader, InfluxDB, Telegraf, Grafana (provisioned dashboards and
-alerting) and Mosquitto (MQTT). It runs on the
+deCONZ (Zigbee) plus the IKEA firmware downloader, and Mosquitto (MQTT). Home Assistant's dashboards and alerts also
+replaced InfluxDB, Telegraf and Grafana (#2). It runs on the
 same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure stack from
 [infrastructure](https://github.com/TheRealArthurDent/infrastructure).
 
 ## State of the repo
 
 - **Deployment is Ansible (#7)**: `ansible/deploy.yaml` with the role `smart_home` copies `docker-compose.yaml`,
-  `setup/`, `grafana-provisioning/` and `homeassistant/` to `/etc/docker/smart-home/` (no templated copies), keeps
+  `setup/` and `homeassistant/` to `/etc/docker/smart-home/` (no templated copies), keeps
   the Mosquitto password file in line with its secret files and runs `docker compose up` as project `smart-home`.
   The former
   bash scripts (`deploy.sh`, `run.sh`, `setup/setup.sh`) are gone; Molecule's `prepare.yaml` still simulates hosts
   they set up.
 - **infrastructure provides what this stack depends on**: the external Docker networks `siz` (nginx reverse proxy)
-  and `outbound` (internet via Pi-hole), the nginx vhosts (`grafana.<host>`, `homeassistant.<host>`, …), the
+  and `outbound` (internet via Pi-hole), the nginx vhosts (`homeassistant.<host>`, `deconz.<host>`, …), the
   certificates, the restic backups, and the secrets (`/etc/docker/smart-home/secrets/` and `.env`, rendered from
   KeePass by infrastructure's `secrets` role). Without infrastructure's bootstrap on the host, this stack doesn't
   start.
 - The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: the secret files `mosquitto_password`
-  and `mosquitto_homeassistant_password`); it has no KeePass access of its own. Telegraf gets its passwords as
-  environment variables from Compose, so `telegraf.conf` holds none.
+  and `mosquitto_homeassistant_password`); it has no KeePass access of its own.
 - **Clean-slate restore (#1)**: before `compose up`, the role lists the volumes in `smart_home_restore_volumes`
   (defaults) for infrastructure's `restic-restore` helper (`/etc/restic-restore/stacks/smart-home.json`), creates them
   with the Compose labels and runs `restic-restore --runner oneoff clean-slate smart-home`. It restores only when
@@ -43,7 +42,7 @@ Never push from a clone of the old repo: it would bring back the old history.
 - `ansible/` – `deploy.yaml`, `inventory/hosts.yaml`, `requirements.yaml` (collections), the role
   `roles/smart_home` (with the `mosquitto_passwd` filter in `filter_plugins/`) and its Molecule scenario
   `molecule/default/`
-- `setup/` – config copied to `/etc/docker/smart-home/` (mosquitto, telegraf);
+- `setup/` – config copied to `/etc/docker/smart-home/` (mosquitto);
   `setup/.env.example` lists the keys of the secrets file, without values
 - `homeassistant/` – Home Assistant's `configuration.yaml` and `packages/` (one file per topic with its automations,
   scripts and helpers), mounted read-only; integrations are set up in the UI and live in the volume
@@ -53,9 +52,6 @@ Never push from a clone of the old repo: it would bring back the old history.
   `tests/test_homeassistant.py` fails when a package or a dashboard uses a device without a twin
 - `homeassistant-real/` – the other way round: integrations of real devices testbench must not reach (Sonos),
   deployed only where `smart_home_homeassistant_virtual_devices` is off (raspi)
-- `grafana-provisioning/` – Grafana datasources, dashboards (`dashboards/provisioned/*.json`, linted in CI with
-  `dashboard-linter`, exclusions in `.lint`) and alerting (rules, contact points, templates)
-- `doc/` – notes on the measurement concept
 - `tests/` – pytest tests (Claude hook, rulesets, repo settings, repo hygiene, `--limit` guard, Mosquitto filter,
   compose)
 - `.claude/` – Claude Code settings, the guard hook (`hooks/guard.py`) and skills
@@ -89,7 +85,7 @@ The stack's passwords live in KeePass and reach the Pi through infrastructure's 
 `smart_home` role derives the Mosquitto password file from `mosquitto_password` and `mosquitto_homeassistant_password`,
 one line per user (tasks handling them need `no_log: true`; Molecule's leak test fails on any `LEAKCANARY` value in
 the log). A file holds the value as it is: no interpolation, no quoting. `tests/test_secret_files.py` checks the
-wiring. Only InfluxDB's, Grafana's and Telegraf's Mosquitto password are still in `/etc/docker/smart-home/.env` (keys in
+wiring. `/etc/docker/smart-home/.env` holds no secrets any more, only `DECONZ_DEVICE_TYPE` (keys in
 `setup/.env.example`). Never commit a `.env` file, never read or print one,
 and never put secret values into config files in this repo. A new secret becomes a file in infrastructure's `secrets`
 role (and its KeePass lookup) and goes into `smart_home_secret_files` here.
@@ -110,7 +106,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && .venv/bin/
 When writing or changing the Ansible role, follow the shared `ansible-role` skill
 (installed from homelab-engineering): FQCN, `no_log`, idempotence, a `verify.yaml` check per change.
 
-CI runs on every PR: unit tests (`tests.yaml`), Ansible lint and Molecule (`ansible.yaml`), Grafana dashboard lint,
+CI runs on every PR: unit tests (`tests.yaml`), Ansible lint and Molecule (`ansible.yaml`),
 codespell, zizmor (`zizmor.yaml`, workflow lint in the version of its pre-commit hook) and reviewdog (misspell,
 actionlint, yamllint, markdownlint). Required checks for `main` are in `.github/rulesets/`; a required job must
 run on every PR (no `paths` filter), or `tests/test_rulesets.py` fails.
@@ -122,8 +118,7 @@ run on every PR (no `paths` filter), or `tests/test_rulesets.py` fails.
 - Container images in `docker-compose.yaml` are pinned and updated by Renovate; keep them pinned (deCONZ and
   the firmware downloader by digest).
 - Work test-driven, unless something speaks against it (then say why): write the test first and watch it fail
-  for the right reason. Dashboards and alerting are checked by the linters in CI, not by pytest. Documentation
-  (READMEs, `doc/`, CLAUDE.md, skills) gets no tests.
+  for the right reason. Documentation (READMEs, CLAUDE.md, skills) gets no tests.
 - YAML files use the `.yaml` extension, not `.yml`, unless a tool requires a fixed name.
 - Everything in the repo is written in English (code, comments, docs, commit messages), even when the user
   chats in German. One exception: what Home Assistant shows (names, aliases, descriptions, dashboard titles in

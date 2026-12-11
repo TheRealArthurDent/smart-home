@@ -27,16 +27,12 @@
       register: deployed
       loop:
         - "{{ compose_dir }}/docker-compose.yaml"
-        - "{{ compose_dir }}/grafana-provisioning/datasources/datasources.yaml"
-        - "{{ compose_dir }}/grafana-provisioning/dashboards/provisioned/system.json"
         - "{{ compose_dir }}/homeassistant/configuration.yaml"
         - "{{ compose_dir }}/homeassistant/packages/README.md"
         - "{{ compose_dir }}/homeassistant/packages/sonos.yaml"
         # raspi-trixie has no virtual devices, so it gets the integrations of the real ones
         - "{{ compose_dir }}/homeassistant-real/sonos.yaml"
         - "{{ smart_home_dir }}/mosquitto/mosquitto.conf"
-        - "{{ smart_home_dir }}/telegraf/telegraf.conf"
-        - "{{ smart_home_dir }}/telegraf/cpu_temp.sh"
 
     - name: Check the files are copies of the repo's, without substitutions
       vars:
@@ -57,11 +53,10 @@
       register: config_dirs
       loop:
         - "{{ smart_home_dir }}/mosquitto"
-        - "{{ smart_home_dir }}/telegraf"
         - "{{ compose_dir }}"
         - "{{ compose_dir }}/setup"
 
-    # Containers mount single files from telegraf/ and compose/ (dockerd resolves the path as root), so the world
+    # Containers mount single files from compose/ (dockerd resolves the path as root), so the world
     # needs nothing there. mosquitto/ is mounted as a directory: Mosquitto opens passwd as uid 1883 after dropping
     # privileges, so it gets group access.
     - name: Check the config directories give the world no access
@@ -87,9 +82,6 @@
         expected:
           # Mosquitto reads its config as root, before it drops privileges.
           mosquitto/mosquitto.conf: [root, '0600']
-          # No secrets any more: Telegraf reads the passwords from its environment.
-          telegraf/telegraf.conf: [root, '0644']
-          telegraf/cpu_temp.sh: [root, '0555']
       ansible.builtin.assert:
         that:
           - stats[smart_home_dir ~ '/' ~ item.key].pw_name == item.value[0]
@@ -129,10 +121,12 @@
       loop:
         - /var/lib/smart-home/grafana
         - /opt/mosquitto/data
+        # Telegraf left the stack (#2); prepare.yaml plants its config like setup.sh did
+        - /etc/docker/smart-home/telegraf
         - /var/log/mosquitto
 
-    # setup.sh or the compose file needed them once. Grafana and Mosquitto keep their data in volumes, and Mosquitto
-    # logs to stderr. (secrets/ belongs to infrastructure's secrets role now.)
+    # setup.sh or the compose file needed them once, or a service that left the stack. Mosquitto keeps its data in a
+    # volume and logs to stderr. (secrets/ belongs to infrastructure's secrets role now.)
     - name: Check no unused host directories are created
       ansible.builtin.assert:
         that: not item.stat.exists
@@ -147,7 +141,9 @@
         path: "{{ compose_dir }}/{{ item }}"
       register: stale_files
       loop:
+        # Grafana left the stack (#2), and with it its provisioning
         - grafana-provisioning/alerting/contactpoints.yaml
+        - grafana-provisioning
         # ioBroker left the stack (#2), and with it its first start script and directory
         - setup/iobroker/obsolete.sh
         - setup/iobroker/userscript_firststart.sh
@@ -158,7 +154,6 @@
         - homeassistant-virtual/devices.yaml
         - homeassistant-real/obsolete.yaml
 
-    # Grafana provisions every file it finds, so a leftover contact point keeps breaking its start.
     - name: Check files the repo dropped are removed from the host
       ansible.builtin.assert:
         that: not item.stat.exists
@@ -252,13 +247,12 @@
         that:
           - restore_items_stat.stat.pw_name == 'root'
           - restore_items_stat.stat.mode == '0644'
-          - items | list | sort == ['grafana-storage', 'homeassistant-config', 'influxdb-storage',
-                                     'mosquitto-storage']
+          - items | list | sort == ['homeassistant-config', 'mosquitto-storage']
           - items['homeassistant-config'].containers == ['homeassistant']
           - items['homeassistant-config'].paths == [volumes ~ '/smart-home_homeassistant-config/_data']
           - items['mosquitto-storage'].paths == [volumes ~ '/smart-home_mosquitto-storage/_data']
           - items['mosquitto-storage'].containers == ['mqtt']
-          - items['influxdb-storage'].preserve == []
+          - items['mosquitto-storage'].preserve == []
         fail_msg: "/etc/restic-restore/stacks/smart-home.json is wrong: {{ items | to_json }}"
 
     - name: Read the calls of the restore helper stub

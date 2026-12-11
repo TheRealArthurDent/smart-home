@@ -86,8 +86,6 @@
     # Mounted as a directory: Mosquitto opens passwd as uid 1883 after dropping privileges.
     - path: "{{ smart_home_dir }}/mosquitto"
       group: "{{ smart_home_mosquitto_uid }}"
-    # Containers only mount single files from these; dockerd resolves the paths as root.
-    - path: "{{ smart_home_dir }}/telegraf"
     - path: "{{ smart_home_compose_dir }}"
     - path: "{{ smart_home_compose_dir }}/setup"
   loop_control:
@@ -124,27 +122,6 @@
   no_log: true
   notify: Restart mosquitto
 
-# No secrets in it any more (Telegraf reads them from its environment), but the copy setup.sh left behind has them
-# substituted, and --diff would print them.
-- name: Ensure the Telegraf config is present
-  ansible.builtin.copy:
-    src: "{{ smart_home_repo_dir }}/setup/telegraf/telegraf.conf"
-    dest: "{{ smart_home_dir }}/telegraf/telegraf.conf"
-    owner: root
-    group: root
-    mode: '0644'
-  diff: false
-  notify: Restart telegraf
-
-- name: Ensure the Telegraf CPU temperature script is present
-  ansible.builtin.copy:
-    src: "{{ smart_home_repo_dir }}/setup/telegraf/cpu_temp.sh"
-    dest: "{{ smart_home_dir }}/telegraf/cpu_temp.sh"
-    owner: root
-    group: root
-    mode: '0555'
-  notify: Restart telegraf
-
 - name: Ensure the compose file is present
   ansible.builtin.copy:
     src: "{{ smart_home_repo_dir }}/docker-compose.yaml"
@@ -154,22 +131,15 @@
     mode: '0644'
   register: smart_home_compose_file
 
-# ioBroker left the stack (#2); its first start script's directory isn't synced anymore.
-- name: Ensure the ioBroker first start script is absent
+# ioBroker, Telegraf and Grafana left the stack (#2); the config the role deployed for them goes too.
+- name: Ensure the config of retired services is absent
   ansible.builtin.file:
-    path: "{{ smart_home_compose_dir }}/setup/iobroker"
+    path: "{{ item }}"
     state: absent
-
-# Grafana doesn't rescan dashboards (updateIntervalSeconds: 0), so a change needs a restart.
-- name: Ensure the Grafana provisioning is present
-  ansible.builtin.copy:
-    src: "{{ smart_home_repo_dir }}/grafana-provisioning"
-    dest: "{{ smart_home_compose_dir }}/"
-    owner: root
-    group: root
-    mode: '0644'
-    directory_mode: '0755'
-  notify: Restart grafana
+  loop:
+    - "{{ smart_home_compose_dir }}/setup/iobroker"
+    - "{{ smart_home_dir }}/telegraf"
+    - "{{ smart_home_compose_dir }}/grafana-provisioning"
 
 # Home Assistant reads its YAML on start only, so a change needs a restart.
 - name: Ensure the Home Assistant configuration is present
@@ -296,10 +266,10 @@
     group: root
     mode: '0644'
 
-# copy only adds and updates, so files the repo dropped would stay, and Grafana provisions every file it finds.
+# copy only adds and updates, so files the repo dropped would stay, and Home Assistant would load a dropped package.
 - name: Remove files the repo no longer has
   vars:
-    smart_home_synced_dirs: [grafana-provisioning, homeassistant]
+    smart_home_synced_dirs: [homeassistant]
   block:
     - name: Find the files of the synced directories in the repo
       ansible.builtin.find:
@@ -325,8 +295,7 @@
       register: smart_home_host_files
       when: smart_home_synced_stat.results | selectattr('stat.exists') | list | length > 0
 
-    # Grafana and Home Assistant are the ones to restart.
-    # Each restart handler skips a service that isn't up.
+    # Home Assistant is the one to restart; its handler skips it when it isn't up.
     - name: Ensure files the repo dropped are absent
       ansible.builtin.file:
         path: "{{ smart_home_compose_dir }}/{{ item }}"
@@ -337,9 +306,7 @@
            | difference(smart_home_repo_files.files | map(attribute='path')
                         | map('regex_replace', '^' ~ (smart_home_repo_dir | realpath | regex_escape) ~ '/', ''))
            | sort }}
-      notify:
-        - Restart grafana
-        - Restart homeassistant
+      notify: Restart homeassistant
 
 - name: Check the Docker host
   when: smart_home_manage_containers | bool
@@ -429,7 +396,7 @@
           - "{{ smart_home_env_file }}"
         # Neither the disabled services nor those stopped by hand; Compose leaves a service it isn't given alone.
         services: "{{ smart_home_up_services }}"
-        # Otherwise Compose starts a stopped influxdb as telegraf's dependency.
+        # Otherwise Compose starts a stopped service as another one's dependency.
         dependencies: false
         state: present
         pull: policy

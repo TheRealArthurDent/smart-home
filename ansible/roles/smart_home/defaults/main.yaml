@@ -5,7 +5,7 @@ smart_home_env_file: "{{ smart_home_dir }}/.env"
 # deploy.sh ran Compose in ~/dev/smart-home, so the running containers belong to the project "smart-home".
 # Keep the name, or Compose would start a second stack whose fixed container names collide.
 smart_home_project_name: smart-home
-# docker-compose.yaml with the files it mounts by relative path (grafana-provisioning/, homeassistant/)
+# docker-compose.yaml with the files it mounts by relative path (homeassistant/)
 smart_home_compose_dir: "{{ smart_home_dir }}/compose"
 # The repo checkout the role copies the stack from: the compose file and setup/ are used as they are, without
 # templated copies.
@@ -20,8 +20,8 @@ smart_home_secret_files:
   - mosquitto_password
   - mosquitto_homeassistant_password
   - homeassistant_secrets.yaml
-# The users of the Mosquitto password file and the secret files holding their passwords. mosquitto is Telegraf's and
-# the devices' user; Home Assistant has its own (#2).
+# The users of the Mosquitto password file and the secret files holding their passwords. mosquitto is the
+# devices' user; Home Assistant has its own (#2).
 smart_home_mosquitto_users:
   - name: mosquitto
     secret: mosquitto_password
@@ -83,14 +83,6 @@ smart_home_restore_volumes:
     services: [deconz]
     preserve: []
     note: The Zigbee network (keys, paired devices); without it every device must be paired again
-  influxdb-storage:
-    services: [influxdb]
-    preserve: []
-    note: The measurement history
-  grafana-storage:
-    services: [grafana]
-    preserve: []
-    note: Users, preferences and alert state; dashboards and alerting come from grafana-provisioning/
   mosquitto-storage:
     services: [mosquitto]
     preserve: []

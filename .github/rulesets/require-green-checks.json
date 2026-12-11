@@ -26,10 +26,6 @@
             "integration_id": 15368
           },
           {
-            "context": "Lint Grafana dashboards",
-            "integration_id": 15368
-          },
-          {
             "context": "spellcheck",
             "integration_id": 15368
           },
