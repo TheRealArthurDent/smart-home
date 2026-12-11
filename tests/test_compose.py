@@ -84,3 +84,9 @@ def test_iobroker_and_its_redis_are_gone():
     for key in ("IOBROKER_STATES_REDIS_PORT", "IOBROKER_OBJECTS_REDIS_PORT", "GITHUB_USER", "GITHUB_EMAIL"):
         assert key not in env_keys, key
     assert not (ROOT / "setup" / "iobroker").exists()
+
+
+def test_home_assistant_gets_time_to_shut_down_cleanly():
+    """With Docker's default 10 s, Home Assistant is killed before the recorder closes its SQLite database, and every
+    restart logs an unclean shutdown."""
+    assert service("homeassistant")["stop_grace_period"] == "2m"
