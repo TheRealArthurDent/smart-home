@@ -213,11 +213,14 @@ automation:
             data:
               brightness: 255
         else:
-          # Only the light: a running wake-up goes on and opens the bedroom shutter at its planned end, as in
-          # Node-RED (the Tag key is what ends a wake-up without the shutter)
           - action: light.turn_off
             target:
               entity_id: light.schlafzimmer_aufwachlicht
+          # Switching off by hand ends a running wake-up as if its time were up, so wake_up_end opens the bedroom
+          # shutter (a cancel, as by the Tag key, would leave it closed); an idle timer stays idle
+          - action: timer.finish
+            target:
+              entity_id: timer.wake_up_light
 
   - id: home_office_switch
     alias: Schalter für das Homeoffice
