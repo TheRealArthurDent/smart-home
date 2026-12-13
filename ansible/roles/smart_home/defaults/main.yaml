@@ -19,14 +19,21 @@ smart_home_secret_files:
   - deconz_vnc_password
   - mosquitto_password
   - mosquitto_homeassistant_password
+  - mosquitto_shelly_password
+  - mosquitto_deepthought_password
   - homeassistant_secrets.yaml
 # The users of the Mosquitto password file and the secret files holding their passwords. mosquitto is the
-# devices' user; Home Assistant has its own (#2).
+# devices' user; Home Assistant has its own (#2); shelly is the Shellies' that send their status over MQTT, and
+# deepthought only reads the power of the plug it is powered by (setup/mosquitto/acl).
 smart_home_mosquitto_users:
   - name: mosquitto
     secret: mosquitto_password
   - name: homeassistant
     secret: mosquitto_homeassistant_password
+  - name: shelly
+    secret: mosquitto_shelly_password
+  - name: deepthought
+    secret: mosquitto_deepthought_password
 # Services of docker-compose.yaml that `compose up` leaves out on this host, e.g. deconz without its ConBee stick
 smart_home_disabled_services: []
 # Seconds `compose up` waits for every container to run (and be healthy, where it has a healthcheck)

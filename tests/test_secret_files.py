@@ -53,6 +53,8 @@ def test_mosquitto_passwords_come_from_their_secret_files():
     assert users == [
         {"name": "mosquitto", "secret": "mosquitto_password"},
         {"name": "homeassistant", "secret": "mosquitto_homeassistant_password"},
+        {"name": "shelly", "secret": "mosquitto_shelly_password"},
+        {"name": "deepthought", "secret": "mosquitto_deepthought_password"},
     ]
     read = next(t for t in tasks() if t["name"] == "Read the Mosquitto passwords")
     assert read["ansible.builtin.slurp"]["src"] == "{{ smart_home_secrets_dir }}/{{ item.secret }}"
@@ -69,7 +71,8 @@ def test_mosquitto_passwords_come_from_their_secret_files():
 def test_the_role_checks_every_secret_file_before_it_deploys():
     assert defaults()["smart_home_secrets_dir"] == "{{ smart_home_dir }}/secrets"
     assert sorted(defaults()["smart_home_secret_files"]) == sorted([
-        "deconz_vnc_password", "mosquitto_password", "mosquitto_homeassistant_password", "homeassistant_secrets.yaml"])
+        "deconz_vnc_password", "mosquitto_password", "mosquitto_homeassistant_password", "mosquitto_shelly_password",
+        "mosquitto_deepthought_password", "homeassistant_secrets.yaml"])
     names = [t["name"] for t in tasks()]
     check = names.index("Ensure every secret file is there")
     assert names.index("Stat the secret files") < check < names.index("Read the Mosquitto passwords")

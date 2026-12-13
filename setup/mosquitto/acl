@@ -1,0 +1,18 @@
+# Topics each Mosquitto user may read and write (acl_file in mosquitto.conf). A user without a section here gets
+# no topic at all; every user of the password file (smart_home_mosquitto_users) has one.
+
+# The devices' user and Home Assistant's: everything
+user mosquitto
+topic readwrite #
+
+user homeassistant
+topic readwrite #
+
+# The Shellies that send their status over MQTT (infrastructure's shelly role, mqtt: true), each below its own name
+user shelly
+topic readwrite shelly-plug-testbench/#
+
+# deepthought: only the readings of the test plug it is powered by
+user deepthought
+topic read shelly-plug-testbench/status/#
+topic read shelly-plug-testbench/online
