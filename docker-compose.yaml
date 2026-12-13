@@ -69,7 +69,7 @@ services:
       - "8088:443" # for f***in stupid hue essentials app
   firmware-download:
     container_name: firmware-download
-    image: ghcr.io/therealarthurdent/ikea-firmware-downloader:latest@sha256:7fc942f7c11e6569d1fa9b127c490208eb46c858373247194d2ec0b59720fdb5
+    image: ghcr.io/therealarthurdent/ikea-firmware-downloader:latest@sha256:eb622b1f741a49c3340ce403764a3d7540459d1646cc8c2024da7378e2216083
     restart: unless-stopped
     volumes:
       - ikea-tradfri-firmware-storage:/home/downloader/otau
