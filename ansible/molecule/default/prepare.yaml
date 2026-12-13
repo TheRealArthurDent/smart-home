@@ -72,6 +72,8 @@
         - {name: deconz_vnc_password, value: LEAKCANARY-vnc}
         - {name: mosquitto_password, value: "{{ mosquitto_password }}"}
         - {name: mosquitto_homeassistant_password, value: "{{ mosquitto_homeassistant_password }}"}
+        - {name: mosquitto_shelly_password, value: !unsafe 'LEAKCANARY-mqtt-shelly {{ s }} :#'}
+        - {name: mosquitto_deepthought_password, value: !unsafe "LEAKCANARY-mqtt-deepthought 'd' $D"}
         - name: homeassistant_secrets.yaml
           value: "discord_webhook_url: \"https://discord.com/api/webhooks/1/LEAKCANARY-webhook\"\n"
       no_log: true

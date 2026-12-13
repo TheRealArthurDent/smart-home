@@ -33,6 +33,7 @@
         # raspi-trixie has no virtual devices, so it gets the integrations of the real ones
         - "{{ compose_dir }}/homeassistant-real/sonos.yaml"
         - "{{ smart_home_dir }}/mosquitto/mosquitto.conf"
+        - "{{ smart_home_dir }}/mosquitto/acl"
 
     - name: Check the files are copies of the repo's, without substitutions
       vars:
@@ -80,11 +81,12 @@
       vars:
         stats: "{{ deployed.results | items2dict(key_name='item', value_name='stat') }}"
         expected:
-          # Mosquitto reads its config as root, before it drops privileges.
-          mosquitto/mosquitto.conf: [root, '0600']
+          # Mosquitto reads its config as root, before it drops privileges, the ACL file after (like passwd).
+          mosquitto/mosquitto.conf: [0, '0600']
+          mosquitto/acl: [1883, '0600']
       ansible.builtin.assert:
         that:
-          - stats[smart_home_dir ~ '/' ~ item.key].pw_name == item.value[0]
+          - stats[smart_home_dir ~ '/' ~ item.key].uid == item.value[0]
           - stats[smart_home_dir ~ '/' ~ item.key].mode == item.value[1]
         fail_msg: "{{ item.key }} should be {{ item.value[0] }} {{ item.value[1] }}"
         quiet: true
@@ -98,18 +100,24 @@
         checksum_algorithm: sha1
       register: passwd_file
 
-    - name: Stat the password file setup.sh wrote (from prepare.yaml)
-      ansible.builtin.stat:
-        path: /root/passwd.prepared
-        checksum_algorithm: sha1
-      register: passwd_prepared
-
     # The password in .env didn't change, so the entry setup.sh wrote must survive (a new salt every run
     # would restart Mosquitto on every deployment).
-    - name: Check the password file keeps the matching entry and is readable only by Mosquitto
+    - name: Read the Mosquitto password file and the one setup.sh wrote
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      register: passwd_contents
+      loop:
+        - "{{ smart_home_dir }}/mosquitto/passwd"
+        - /root/passwd.prepared
+
+    - name: Check the password file keeps the matching entries, adds the new users and is readable only by Mosquitto
+      vars:
+        current: "{{ (passwd_contents.results[0].content | b64decode).splitlines() }}"
+        prepared: "{{ (passwd_contents.results[1].content | b64decode).splitlines() }}"
       ansible.builtin.assert:
         that:
-          - passwd_file.stat.checksum == passwd_prepared.stat.checksum
+          - prepared | difference(current) == []
+          - current | map('split', ':') | map('first') | list == ['mosquitto', 'homeassistant', 'shelly', 'deepthought']
           - passwd_file.stat.uid == 1883
           - passwd_file.stat.mode == '0600'
         fail_msg: "{{ smart_home_dir }}/mosquitto/passwd was rewritten or has the wrong owner/mode"

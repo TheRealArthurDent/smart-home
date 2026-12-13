@@ -100,6 +100,16 @@
     mode: '0600'
   notify: Restart mosquitto
 
+# Mosquitto reads it after dropping privileges, like the password file
+- name: Ensure the Mosquitto ACL file is present
+  ansible.builtin.copy:
+    src: "{{ smart_home_repo_dir }}/setup/mosquitto/acl"
+    dest: "{{ smart_home_dir }}/mosquitto/acl"
+    owner: "{{ smart_home_mosquitto_uid }}"
+    group: "{{ smart_home_mosquitto_uid }}"
+    mode: '0600'
+  notify: Restart mosquitto
+
 - name: Read the Mosquitto password file
   ansible.builtin.slurp:
     src: "{{ smart_home_dir }}/mosquitto/passwd"

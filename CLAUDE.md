@@ -19,8 +19,10 @@ same Raspberry Pi (Debian/Raspberry Pi OS trixie, arm64) as the infrastructure s
   certificates, the restic backups, and the secrets (`/etc/docker/smart-home/secrets/` and `.env`, rendered from
   KeePass by infrastructure's `secrets` role). Without infrastructure's bootstrap on the host, this stack doesn't
   start.
-- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: the secret files `mosquitto_password`
-  and `mosquitto_homeassistant_password`); it has no KeePass access of its own.
+- The role reads only the Mosquitto passwords (`smart_home_mosquitto_users`: the secret files `mosquitto_password`,
+  `mosquitto_homeassistant_password`, `mosquitto_shelly_password` and `mosquitto_deepthought_password`); it has no
+  KeePass access of its own. `setup/mosquitto/acl` limits the users `shelly` and `deepthought` to the test plug's
+  topics (`tests/test_mosquitto_acl.py`); a new Mosquitto user needs a section there.
 - **Clean-slate restore (#1)**: before `compose up`, the role lists the volumes in `smart_home_restore_volumes`
   (defaults) for infrastructure's `restic-restore` helper (`/etc/restic-restore/stacks/smart-home.json`), creates them
   with the Compose labels and runs `restic-restore --runner oneoff clean-slate smart-home`. It restores only when
