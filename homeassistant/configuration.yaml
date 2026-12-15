@@ -42,11 +42,11 @@ lovelace:
       title: Sensoren
       icon: mdi:thermometer
       show_in_sidebar: true
-    dashboard-deepthought:
+    dashboard-testbench:
       mode: yaml
-      filename: dashboards/deepthought.yaml
-      title: deepthought
-      icon: mdi:desktop-tower
+      filename: dashboards/testbench.yaml
+      title: Testbench
+      icon: mdi:raspberry-pi
       show_in_sidebar: true
 
 # Sandbox for prototypes made in the UI or through the MCP server, kept in the volume, not in the repo. What works
