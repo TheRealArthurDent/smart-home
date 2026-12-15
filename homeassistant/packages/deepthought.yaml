@@ -1,0 +1,14 @@
+# deepthought, the PC for the local LLMs (infrastructure's host deepthought). It powers itself off after half an hour
+# without work and is woken over the network by the FRITZ!Box integration's button
+# button.man_cave_deepthought_wake_on_lan. Whether it runs comes from the FRITZ!Box too: its device tracker. Both are
+# set up in the UI (FRITZ!Box Tools, on testbench too); the integration only creates the button for a device that is
+# connected over LAN when it scans, so reload it while deepthought runs.
+
+template:
+  - binary_sensor:
+      - name: deepthought läuft
+        unique_id: deepthought_running
+        default_entity_id: binary_sensor.deepthought_running
+        device_class: running
+        icon: mdi:desktop-tower
+        state: "{{ is_state('device_tracker.man_cave_deepthought', 'home') }}"

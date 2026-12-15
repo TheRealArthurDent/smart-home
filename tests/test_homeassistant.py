@@ -1822,3 +1822,39 @@ def test_every_device_the_testbench_dashboard_shows_has_a_virtual_twin_on_testbe
             twins[TESTBENCH_POWER]["unit_of_measurement"]) == ("power", "measurement", "W")
     assert (twins[TESTBENCH_ENERGY]["device_class"], twins[TESTBENCH_ENERGY]["state_class"],
             twins[TESTBENCH_ENERGY]["unit_of_measurement"]) == ("energy", "total_increasing", "kWh")
+
+
+# deepthought, the PC for the local LLMs, powers itself off when idle (infrastructure's idle_shutdown) and is woken
+# over the network through the FRITZ!Box, which also tells whether it runs
+DEEPTHOUGHT_TRACKER = "device_tracker.man_cave_deepthought"
+DEEPTHOUGHT_WAKE = "button.man_cave_deepthought_wake_on_lan"
+
+
+def deepthought_dashboard():
+    return yaml.safe_load((CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text())
+
+
+def test_deepthought_has_a_dashboard_of_its_own():
+    dashboard = configuration()["lovelace"]["dashboards"]["dashboard-deepthought"]
+    assert (dashboard["mode"], dashboard["filename"], dashboard["title"]) == (
+        "yaml", "dashboards/deepthought.yaml", "deepthought")
+    assert "custom:" not in (CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text()
+
+
+def test_deepthought_runs_while_the_fritz_box_sees_it():
+    sensors = {entity["default_entity_id"]: entity for block in package("deepthought")["template"]
+               for entity in block.get("binary_sensor", [])}
+    running = sensors["binary_sensor.deepthought_running"]
+    assert (running["name"], running["unique_id"]) == ("deepthought läuft", "deepthought_running")
+    assert running["state"] == f"{{{{ is_state('{DEEPTHOUGHT_TRACKER}', 'home') }}}}"
+
+
+def test_the_dashboard_wakes_deepthought_only_while_it_is_off():
+    cards = dashboard_cards(deepthought_dashboard())
+    wake = [card for card in cards if card.get("tap_action", {}).get("perform_action") == "button.press"]
+    assert len(wake) == 1
+    assert wake[0]["tap_action"]["target"]["entity_id"] == DEEPTHOUGHT_WAKE
+    assert wake[0]["visibility"] == [{"condition": "state", "entity": "binary_sensor.deepthought_running",
+                                      "state": "off"}]
+    # It powers itself off; the dashboard has no off button
+    assert not [card for card in cards if "turn_off" in str(card)]
