@@ -1837,7 +1837,7 @@ def deepthought_dashboard():
 def test_deepthought_has_a_dashboard_of_its_own():
     dashboard = configuration()["lovelace"]["dashboards"]["dashboard-deepthought"]
     assert (dashboard["mode"], dashboard["filename"], dashboard["title"]) == (
-        "yaml", "dashboards/deepthought.yaml", "deepthought")
+        "yaml", "dashboards/deepthought.yaml", "Deepthought")
     assert "custom:" not in (CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text()
 
 
@@ -1845,7 +1845,7 @@ def test_deepthought_runs_while_the_fritz_box_sees_it():
     sensors = {entity["default_entity_id"]: entity for block in package("deepthought")["template"]
                for entity in block.get("binary_sensor", [])}
     running = sensors["binary_sensor.deepthought_running"]
-    assert (running["name"], running["unique_id"]) == ("deepthought läuft", "deepthought_running")
+    assert (running["name"], running["unique_id"]) == ("Deepthought läuft", "deepthought_running")
     assert running["state"] == f"{{{{ is_state('{DEEPTHOUGHT_TRACKER}', 'home') }}}}"
 
 
@@ -1858,3 +1858,8 @@ def test_the_dashboard_wakes_deepthought_only_while_it_is_off():
                                       "state": "off"}]
     # It powers itself off; the dashboard has no off button
     assert not [card for card in cards if "turn_off" in str(card)]
+
+
+def test_the_deepthought_dashboard_shows_the_name_capitalized():
+    view = deepthought_dashboard()["views"][0]
+    assert (deepthought_dashboard()["title"], view["title"]) == ("Deepthought", "Deepthought")

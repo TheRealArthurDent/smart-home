@@ -6,7 +6,7 @@
 
 template:
   - binary_sensor:
-      - name: deepthought läuft
+      - name: Deepthought läuft
         unique_id: deepthought_running
         default_entity_id: binary_sensor.deepthought_running
         device_class: running
