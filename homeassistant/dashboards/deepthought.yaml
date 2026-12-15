@@ -1,0 +1,33 @@
+# deepthought, the PC for the local LLMs: whether it runs, and a button that wakes it over the network through the
+# FRITZ!Box (packages/deepthought.yaml). It powers itself off when idle, so there is no off button.
+title: deepthought
+views:
+  - title: deepthought
+    path: deepthought
+    icon: mdi:desktop-tower
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Status
+            icon: mdi:desktop-tower
+          - type: tile
+            entity: binary_sensor.deepthought_running
+            name: deepthought
+            icon: mdi:desktop-tower
+            state_color: true
+          - type: button
+            name: Einschalten
+            icon: mdi:power
+            show_state: false
+            tap_action:
+              action: perform-action
+              perform_action: button.press
+              target:
+                entity_id: button.man_cave_deepthought_wake_on_lan
+            visibility:
+              - condition: state
+                entity: binary_sensor.deepthought_running
+                state: "off"
