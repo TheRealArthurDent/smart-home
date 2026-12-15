@@ -1,59 +1,37 @@
-# The Shelly plug that powers testbench, so it can be started remotely, and its power use. Switching off cuts the
-# power without a shutdown, so it asks first; switching on doesn't. No card toggles the plug on a tap, and the
-# plug's tile opens no dialog, since that dialog's toggle would switch it off without asking.
-# The entity ids come from the plug's area and name in Home Assistant.
-title: Testbench
+# deepthought, the PC for the local LLMs, and its power use, through the Shelly plug that once powered testbench
+# (hence the plug's entity ids). deepthought powers itself off when idle; the button wakes it over the network
+# through the FRITZ!Box. The plug is never switched here: that would cut the power without a shutdown.
+title: deepthought
 views:
-  - title: Testbench
-    path: testbench
-    icon: mdi:raspberry-pi
+  - title: deepthought
+    path: deepthought
+    icon: mdi:desktop-tower
     type: sections
     max_columns: 3
     sections:
       - type: grid
         cards:
           - type: heading
-            heading: Strom
-            icon: mdi:power-plug
+            heading: Status
+            icon: mdi:desktop-tower
           - type: tile
-            entity: switch.man_cave_shelly_plug_testbench
-            name: Testbench
-            icon: mdi:raspberry-pi
+            entity: binary_sensor.deepthought_running
+            name: deepthought
+            icon: mdi:desktop-tower
             state_color: true
-            tap_action:
-              action: none
-            icon_tap_action:
-              action: none
           - type: button
             name: Einschalten
             icon: mdi:power
             show_state: false
             tap_action:
               action: perform-action
-              perform_action: switch.turn_on
+              perform_action: button.press
               target:
-                entity_id: switch.man_cave_shelly_plug_testbench
+                entity_id: button.man_cave_deepthought_wake_on_lan
             visibility:
               - condition: state
-                entity: switch.man_cave_shelly_plug_testbench
+                entity: binary_sensor.deepthought_running
                 state: "off"
-          - type: button
-            name: Ausschalten
-            icon: mdi:power-off
-            show_state: false
-            tap_action:
-              action: perform-action
-              perform_action: switch.turn_off
-              target:
-                entity_id: switch.man_cave_shelly_plug_testbench
-              confirmation:
-                text: >-
-                  Das schaltet den Strom von testbench sofort ab, ohne ihn herunterzufahren. Laufende Arbeit geht
-                  verloren. Wirklich ausschalten?
-            visibility:
-              - condition: state
-                entity: switch.man_cave_shelly_plug_testbench
-                state: "on"
       - type: grid
         cards:
           - type: heading

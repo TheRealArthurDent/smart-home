@@ -1,0 +1,15 @@
+# deepthought, the PC for the local LLMs (infrastructure's host deepthought). It powers itself off after half an hour
+# without work and is woken over the network by the FRITZ!Box integration's button
+# button.man_cave_deepthought_wake_on_lan (set up in the UI, on testbench too). Whether it runs shows in the power use
+# of the Shelly plug it hangs on (once testbench's, hence the entity ids): about 62 W idle, a few watts while off.
+
+template:
+  - binary_sensor:
+      - name: deepthought läuft
+        unique_id: deepthought_running
+        default_entity_id: binary_sensor.deepthought_running
+        device_class: running
+        icon: mdi:desktop-tower
+        state: "{{ states('sensor.man_cave_shelly_plug_testbench_leistung') | float(0) > 20 }}"
+        delay_off:
+          seconds: 30

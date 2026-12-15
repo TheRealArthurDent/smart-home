@@ -1762,63 +1762,75 @@ def test_the_answer_to_a_weather_warning_moves_every_shutter_with_override():
         assert render(position, trigger=trigger) == expected
 
 
-# The Shelly plug that powers testbench, so it can be started remotely. Its entity ids come from the device name
-# and area in Home Assistant.
-TESTBENCH_PLUG = "switch.man_cave_shelly_plug_testbench"
-TESTBENCH_POWER = "sensor.man_cave_shelly_plug_testbench_leistung"
-TESTBENCH_ENERGY = "sensor.man_cave_shelly_plug_testbench_energie"
+# The Shelly plug deepthought hangs on (it once powered testbench, hence the entity ids); its dashboard is
+# dashboards/deepthought.yaml, see the tests of deepthought below
+PLUG_POWER = "sensor.man_cave_shelly_plug_testbench_leistung"
+PLUG_ENERGY = "sensor.man_cave_shelly_plug_testbench_energie"
 
 
-def plug_dashboard():
-    return yaml.safe_load((CONFIG_DIR / "dashboards" / "testbench.yaml").read_text())
-
-
-def test_the_testbench_dashboard_comes_from_the_repo():
-    dashboard = configuration()["lovelace"]["dashboards"]["dashboard-testbench"]
-    assert dashboard["mode"] == "yaml"
-    assert dashboard["filename"] == "dashboards/testbench.yaml"
-    assert dashboard["title"] == "Testbench"
-    text = (CONFIG_DIR / "dashboards" / "testbench.yaml").read_text()
-    assert plug_dashboard()["views"]
-    assert "custom:" not in text
-
-
-def test_the_testbench_dashboard_switches_the_plug_off_only_after_a_confirmation():
-    """Switching the plug off cuts testbench's power without a shutdown, so it asks first; switching on doesn't.
-    No card toggles the plug on a tap, since a toggle can't tell on from off."""
-    actions = [action for card in dashboard_cards(plug_dashboard())
-               for key in ("tap_action", "hold_action", "double_tap_action", "icon_tap_action")
-               if (action := card.get(key))]
-    off = [a for a in actions if a.get("perform_action") == "switch.turn_off"]
-    on = [a for a in actions if a.get("perform_action") == "switch.turn_on"]
-    assert off and on
-    assert all(a["target"]["entity_id"] == TESTBENCH_PLUG for a in off + on)
-    assert all(a.get("confirmation", {}).get("text") for a in off)
-    assert all("confirmation" not in a for a in on)
-    assert not [a for a in actions if a.get("action") in ("toggle", "more-info")]
-    plug_cards = [card for card in dashboard_cards(plug_dashboard()) if card.get("entity") == TESTBENCH_PLUG]
-    assert all(card.get("tap_action", {}).get("action") != "toggle" and not card.get("features")
-               for card in plug_cards)
-
-
-def test_the_testbench_dashboard_shows_power_now_today_and_over_months():
-    cards = list(dashboard_cards(plug_dashboard()))
-    assert any(card["type"] == "tile" and card["entity"] == TESTBENCH_POWER for card in cards)
+def test_the_deepthought_dashboard_shows_power_now_today_and_over_months():
+    cards = list(dashboard_cards(deepthought_dashboard()))
+    assert any(card["type"] == "tile" and card["entity"] == PLUG_POWER for card in cards)
     history = [card for card in cards if card["type"] == "history-graph"]
-    assert any(card["hours_to_show"] == 24 and TESTBENCH_POWER in str(card["entities"]) for card in history)
+    assert any(card["hours_to_show"] == 24 and PLUG_POWER in str(card["entities"]) for card in history)
     statistics = [card for card in cards if card["type"] == "statistics-graph"
-                  and TESTBENCH_ENERGY in str(card["entities"])]
+                  and PLUG_ENERGY in str(card["entities"])]
     assert {card["period"] for card in statistics} >= {"day", "month"}
     assert all(card["stat_types"] == ["change"] for card in statistics)
 
 
-def test_every_device_the_testbench_dashboard_shows_has_a_virtual_twin_on_testbench():
-    """testbench has no such plug in Home Assistant, so its dashboard shows the twins there. Power and energy keep
+def test_the_plugs_power_and_energy_have_virtual_twins_on_testbench():
+    """testbench has no such plug in Home Assistant, so the dashboard shows the twins there. Power and energy keep
     the plug's state classes, so the statistics cards fill on testbench too."""
     twins = {entity["default_entity_id"]: entity for _, entity in template_entities(virtual_devices())}
-    used = {TESTBENCH_PLUG, TESTBENCH_POWER, TESTBENCH_ENERGY}
+    used = {PLUG_POWER, PLUG_ENERGY}
     assert sorted(used - set(twins)) == []
-    assert (twins[TESTBENCH_POWER]["device_class"], twins[TESTBENCH_POWER]["state_class"],
-            twins[TESTBENCH_POWER]["unit_of_measurement"]) == ("power", "measurement", "W")
-    assert (twins[TESTBENCH_ENERGY]["device_class"], twins[TESTBENCH_ENERGY]["state_class"],
-            twins[TESTBENCH_ENERGY]["unit_of_measurement"]) == ("energy", "total_increasing", "kWh")
+    assert (twins[PLUG_POWER]["device_class"], twins[PLUG_POWER]["state_class"],
+            twins[PLUG_POWER]["unit_of_measurement"]) == ("power", "measurement", "W")
+    assert (twins[PLUG_ENERGY]["device_class"], twins[PLUG_ENERGY]["state_class"],
+            twins[PLUG_ENERGY]["unit_of_measurement"]) == ("energy", "total_increasing", "kWh")
+
+
+# deepthought, the PC for the local LLMs, hangs on the Shelly plug that once powered testbench. It powers itself off
+# when idle (infrastructure's idle_shutdown) and is woken over the network through the FRITZ!Box; the plug only
+# measures and is never switched (a hard power cut).
+DEEPTHOUGHT_PLUG = "switch.man_cave_shelly_plug_testbench"
+DEEPTHOUGHT_WAKE = "button.man_cave_deepthought_wake_on_lan"
+
+
+def deepthought_dashboard():
+    return yaml.safe_load((CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text())
+
+
+def test_the_plug_dashboard_is_deepthoughts_now():
+    dashboards = configuration()["lovelace"]["dashboards"]
+    assert dashboards["dashboard-deepthought"]["mode"] == "yaml"
+    assert "custom:" not in (CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text()
+    assert "dashboard-testbench" not in dashboards
+    assert dashboards["dashboard-deepthought"]["filename"] == "dashboards/deepthought.yaml"
+    assert dashboards["dashboard-deepthought"]["title"] == "deepthought"
+    assert not (CONFIG_DIR / "dashboards" / "testbench.yaml").exists()
+
+
+def test_deepthoughts_plug_is_never_switched():
+    for file in [*(CONFIG_DIR / "packages").glob("*.yaml"), *(CONFIG_DIR / "dashboards").glob("*.yaml")]:
+        assert DEEPTHOUGHT_PLUG not in file.read_text(), file.name
+
+
+def test_deepthought_runs_while_its_plug_draws_more_than_standby():
+    sensors = {entity["default_entity_id"]: entity for block in package("deepthought")["template"]
+               for entity in block.get("binary_sensor", [])}
+    running = sensors["binary_sensor.deepthought_running"]
+    assert running["name"] == "deepthought läuft"
+    assert running["unique_id"] == "deepthought_running"
+    assert "sensor.man_cave_shelly_plug_testbench_leistung" in running["state"]
+    assert "| float(0) > 20" in running["state"]
+
+
+def test_the_dashboard_wakes_deepthought_only_while_it_is_off():
+    wake = [card for card in dashboard_cards(deepthought_dashboard())
+            if card.get("tap_action", {}).get("perform_action") == "button.press"]
+    assert len(wake) == 1
+    assert wake[0]["tap_action"]["target"]["entity_id"] == DEEPTHOUGHT_WAKE
+    assert wake[0]["visibility"] == [{"condition": "state", "entity": "binary_sensor.deepthought_running",
+                                      "state": "off"}]
