@@ -51,7 +51,7 @@ lovelace:
     dashboard-deepthought:
       mode: yaml
       filename: dashboards/deepthought.yaml
-      title: deepthought
+      title: Deepthought
       icon: mdi:desktop-tower
       show_in_sidebar: true
 

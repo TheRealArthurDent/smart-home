@@ -1,14 +1,53 @@
 # deepthought, the PC for the local LLMs (infrastructure's host deepthought). It powers itself off after half an hour
-# without work and is woken over the network by the FRITZ!Box integration's button
-# button.man_cave_deepthought_wake_on_lan. Whether it runs comes from the FRITZ!Box too: its device tracker. Both are
-# set up in the UI (FRITZ!Box Tools, on testbench too); the integration only creates the button for a device that is
-# connected over LAN when it scans, so reload it while deepthought runs.
+# without work. Home Assistant wakes it through the FRITZ!Box, which sends the magic packet on the LAN: a packet from
+# this container doesn't leave its bridge network, and the FRITZ!Box integration's Wake-on-LAN button only exists
+# when deepthought ran while the integration loaded. The FRITZ!Box user (right "FRITZ!Box Einstellungen") comes from
+# the secrets.yaml infrastructure renders. Whether it runs comes from a ping: the FRITZ!Box keeps listing it as
+# connected while it is off, since its network card stays up for Wake-on-LAN.
+
+rest_command:
+  # TR-064, service Hosts: the FRITZ!Box wakes the device with this MAC address
+  deepthought_wake_on_lan:
+    url: http://192.168.1.1:49000/upnp/control/hosts
+    method: post
+    authentication: digest
+    username: !secret fritzbox_username
+    password: !secret fritzbox_password
+    content_type: text/xml; charset="utf-8"
+    headers:
+      SOAPAction: '"urn:dslforum-org:service:Hosts:1#X_AVM-DE_WakeOnLANByMACAddress"'
+    payload: >-
+      <?xml version="1.0" encoding="utf-8"?>
+      <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"
+      s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>
+      <u:X_AVM-DE_WakeOnLANByMACAddress xmlns:u="urn:dslforum-org:service:Hosts:1">
+      <NewMACAddress>18:C0:4D:D8:A9:5B</NewMACAddress>
+      </u:X_AVM-DE_WakeOnLANByMACAddress></s:Body></s:Envelope>
+
+script:
+  deepthought_wake:
+    alias: Deepthought einschalten
+    icon: mdi:power
+    sequence:
+      - action: rest_command.deepthought_wake_on_lan
+
+command_line:
+  - binary_sensor:
+      name: Deepthought Ping
+      unique_id: deepthought_ping
+      command: ping -c 1 -W 2 192.168.1.8 > /dev/null && echo on || echo off
+      payload_on: "on"
+      payload_off: "off"
+      scan_interval: 30
 
 template:
   - binary_sensor:
-      - name: deepthought läuft
+      - name: Deepthought läuft
         unique_id: deepthought_running
         default_entity_id: binary_sensor.deepthought_running
         device_class: running
         icon: mdi:desktop-tower
-        state: "{{ is_state('device_tracker.man_cave_deepthought', 'home') }}"
+        state: "{{ is_state('binary_sensor.deepthought_ping', 'on') }}"
+        # One lost ping doesn't count as off
+        delay_off:
+          minutes: 1

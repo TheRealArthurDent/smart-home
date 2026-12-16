@@ -75,7 +75,8 @@
         - {name: mosquitto_shelly_password, value: !unsafe 'LEAKCANARY-mqtt-shelly {{ s }} :#'}
         - {name: mosquitto_deepthought_password, value: !unsafe "LEAKCANARY-mqtt-deepthought 'd' $D"}
         - name: homeassistant_secrets.yaml
-          value: "discord_webhook_url: \"https://discord.com/api/webhooks/1/LEAKCANARY-webhook\"\n"
+          value: "discord_webhook_url: \"https://discord.com/api/webhooks/1/LEAKCANARY-webhook\"\n\
+            fritzbox_username: homeassistant\nfritzbox_password: \"LEAKCANARY-fritzbox\"\n"
       no_log: true
 
     # setup.sh created it once with mosquitto_passwd 1.6: SHA512 ($6$), root, 0644 (shell redirect).
