@@ -504,7 +504,9 @@ ACTIONS = {"turn_on", "turn_off", "toggle", "open_cover", "close_cover", "stop_c
 # Entities of integrations that are no devices and are set up in the UI on testbench as on raspi: Workday
 # (Germany, Bavaria, with the Catholic holidays, so Assumption Day counts as in Node-RED) and the FRITZ!Box, which
 # both reach; a twin would collide with them and get a suffixed entity id
-SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor", "binary_sensor.fritz_box_7490_verbindung"}
+SET_UP_ON_BOTH_HOSTS = {"binary_sensor.workday_sensor", "binary_sensor.fritz_box_7490_verbindung",
+                        # The ping to deepthought (packages/deepthought.yaml), which both hosts reach
+                        "binary_sensor.deepthought_ping"}
 
 
 def virtual_devices():
@@ -1841,12 +1843,22 @@ def test_deepthought_has_a_dashboard_of_its_own():
     assert "custom:" not in (CONFIG_DIR / "dashboards" / "deepthought.yaml").read_text()
 
 
-def test_deepthought_runs_while_the_fritz_box_sees_it():
-    sensors = {entity["default_entity_id"]: entity for block in package("deepthought")["template"]
+def test_deepthought_runs_while_it_answers_a_ping():
+    """The FRITZ!Box keeps listing deepthought as connected while it is off (its network card stays up for
+    Wake-on-LAN), so its tracker can't tell. A ping from Home Assistant's container can (tested on testbench)."""
+    config = package("deepthought")
+    ping = next(entry["binary_sensor"] for entry in config["command_line"] if "binary_sensor" in entry)
+    assert (ping["name"], ping["unique_id"]) == ("Deepthought Ping", "deepthought_ping")
+    assert ping["command"] == "ping -c 1 -W 2 192.168.1.8 > /dev/null && echo on || echo off"
+    assert (ping["payload_on"], ping["payload_off"], ping["scan_interval"]) == ("on", "off", 30)
+    sensors = {entity["default_entity_id"]: entity for block in config["template"]
                for entity in block.get("binary_sensor", [])}
     running = sensors["binary_sensor.deepthought_running"]
     assert (running["name"], running["unique_id"]) == ("Deepthought läuft", "deepthought_running")
-    assert running["state"] == f"{{{{ is_state('{DEEPTHOUGHT_TRACKER}', 'home') }}}}"
+    assert running["state"] == "{{ is_state('binary_sensor.deepthought_ping', 'on') }}"
+    # One lost ping doesn't count as off
+    assert running["delay_off"] == {"minutes": 1}
+    assert DEEPTHOUGHT_TRACKER not in (CONFIG_DIR / "packages" / "deepthought.yaml").read_text()
 
 
 def test_the_dashboard_wakes_deepthought_only_while_it_is_off():

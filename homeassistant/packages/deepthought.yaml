@@ -2,7 +2,8 @@
 # without work. Home Assistant wakes it through the FRITZ!Box, which sends the magic packet on the LAN: a packet from
 # this container doesn't leave its bridge network, and the FRITZ!Box integration's Wake-on-LAN button only exists
 # when deepthought ran while the integration loaded. The FRITZ!Box user (right "FRITZ!Box Einstellungen") comes from
-# the secrets.yaml infrastructure renders. Whether it runs comes from the FRITZ!Box integration's device tracker.
+# the secrets.yaml infrastructure renders. Whether it runs comes from a ping: the FRITZ!Box keeps listing it as
+# connected while it is off, since its network card stays up for Wake-on-LAN.
 
 rest_command:
   # TR-064, service Hosts: the FRITZ!Box wakes the device with this MAC address
@@ -30,6 +31,15 @@ script:
     sequence:
       - action: rest_command.deepthought_wake_on_lan
 
+command_line:
+  - binary_sensor:
+      name: Deepthought Ping
+      unique_id: deepthought_ping
+      command: ping -c 1 -W 2 192.168.1.8 > /dev/null && echo on || echo off
+      payload_on: "on"
+      payload_off: "off"
+      scan_interval: 30
+
 template:
   - binary_sensor:
       - name: Deepthought läuft
@@ -37,4 +47,7 @@ template:
         default_entity_id: binary_sensor.deepthought_running
         device_class: running
         icon: mdi:desktop-tower
-        state: "{{ is_state('device_tracker.man_cave_deepthought', 'home') }}"
+        state: "{{ is_state('binary_sensor.deepthought_ping', 'on') }}"
+        # One lost ping doesn't count as off
+        delay_off:
+          minutes: 1
