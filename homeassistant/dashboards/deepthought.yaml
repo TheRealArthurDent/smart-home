@@ -24,9 +24,7 @@ views:
             show_state: false
             tap_action:
               action: perform-action
-              perform_action: button.press
-              target:
-                entity_id: button.man_cave_deepthought_wake_on_lan
+              perform_action: script.deepthought_wake
             visibility:
               - condition: state
                 entity: binary_sensor.deepthought_running

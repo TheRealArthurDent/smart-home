@@ -41,7 +41,8 @@ jobs:
             echo '{}' > "$config/scripts.yaml"
             echo '[]' > "$config/scenes.yaml"
             # Mounted from infrastructure's secrets role, with the same keys
-            echo 'discord_webhook_url: https://discord.invalid/api/webhooks/1/test' > "$config/secrets.yaml"
+            printf '%s\n' 'discord_webhook_url: https://discord.invalid/api/webhooks/1/test' \
+              'fritzbox_username: test' 'fritzbox_password: test' > "$config/secrets.yaml"
             # Mounted at /config/virtual; the role fills it on testbench only
             mkdir "$config/virtual"
             # Mounted at /config/real; the role fills it where the virtual devices aren't

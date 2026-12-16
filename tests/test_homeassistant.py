@@ -1851,13 +1851,34 @@ def test_deepthought_runs_while_the_fritz_box_sees_it():
 
 def test_the_dashboard_wakes_deepthought_only_while_it_is_off():
     cards = dashboard_cards(deepthought_dashboard())
-    wake = [card for card in cards if card.get("tap_action", {}).get("perform_action") == "button.press"]
+    wake = [card for card in cards if "tap_action" in card and "perform_action" in card["tap_action"]]
     assert len(wake) == 1
-    assert wake[0]["tap_action"]["target"]["entity_id"] == DEEPTHOUGHT_WAKE
+    assert wake[0]["tap_action"]["perform_action"] == "script.deepthought_wake"
     assert wake[0]["visibility"] == [{"condition": "state", "entity": "binary_sensor.deepthought_running",
                                       "state": "off"}]
     # It powers itself off; the dashboard has no off button
     assert not [card for card in cards if "turn_off" in str(card)]
+
+
+def test_deepthought_is_woken_by_the_fritz_box_not_by_its_integrations_button():
+    """The FRITZ!Box integration creates its Wake-on-LAN button only for a device connected over LAN while it loads,
+    so it is gone after every start of Home Assistant while deepthought is off; a magic packet from the container
+    doesn't leave its bridge network. Home Assistant asks the FRITZ!Box over TR-064 instead, which sends the packet."""
+    config = package("deepthought")
+    assert DEEPTHOUGHT_WAKE not in (CONFIG_DIR / "packages" / "deepthought.yaml").read_text()
+    command = config["rest_command"]["deepthought_wake_on_lan"]
+    assert command["url"] == "http://192.168.1.1:49000/upnp/control/hosts"
+    assert (command["method"], command["authentication"]) == ("post", "digest")
+    assert (command["username"], command["password"]) == (("!secret", "fritzbox_username"),
+                                                          ("!secret", "fritzbox_password"))
+    action = "urn:dslforum-org:service:Hosts:1#X_AVM-DE_WakeOnLANByMACAddress"
+    assert command["headers"]["SOAPAction"] == f'"{action}"'
+    assert command["content_type"].startswith("text/xml")
+    assert "<NewMACAddress>18:C0:4D:D8:A9:5B</NewMACAddress>" in command["payload"]
+    assert '<u:X_AVM-DE_WakeOnLANByMACAddress xmlns:u="urn:dslforum-org:service:Hosts:1">' in command["payload"]
+    script = config["script"]["deepthought_wake"]
+    assert script["alias"] == "Deepthought einschalten"
+    assert script["sequence"][0]["action"] == "rest_command.deepthought_wake_on_lan"
 
 
 def test_the_deepthought_dashboard_shows_the_name_capitalized():

@@ -86,6 +86,8 @@ def test_alerts_use_the_webhook_from_the_secrets_file():
     """The CI check gives Home Assistant a secrets.yaml with a dummy webhook, like the one infrastructure writes."""
     workflow = (ROOT / ".github" / "workflows" / "homeassistant.yaml").read_text()
     assert "discord_webhook_url: https://discord.invalid/" in workflow
+    # The FRITZ!Box user that wakes deepthought (packages/deepthought.yaml)
+    assert "fritzbox_username: test" in workflow and "fritzbox_password: test" in workflow
     assert "HOMEASSISTANT_DISCORD_WEBHOOK_URL" not in workflow
 
 
