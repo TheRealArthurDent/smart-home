@@ -20,13 +20,24 @@ services:
       - ./homeassistant-real:/config/real:ro
       # !secret values (the Discord webhook of packages/alerts.yaml), written by infrastructure's secrets role
       - /etc/docker/smart-home/secrets/homeassistant_secrets.yaml:/config/secrets.yaml:ro
-      # The host's trust store with infrastructure's root CA, for services behind its nginx (Ollama on deepthought).
-      # The directory, since update-ca-certificates replaces the bundle file.
-      - /etc/ssl/certs:/etc/ssl/host-certs:ro
+      # The host's local CAs (infrastructure's root CA), for services behind its nginx (Ollama on deepthought).
+      # The directory, since a replaced file wouldn't show up through a file mount.
+      - /usr/local/share/ca-certificates:/usr/local/share/host-ca:ro
+    # Appends the host's local CAs to the bundle Home Assistant verifies against (certifi's), once per container, then
+    # starts the image's /init. Not REQUESTS_CA_BUNDLE: requests lets it override verify=False, which libraries such
+    # as fritzconnection set for self-signed devices.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        bundle="$$(python3 -c 'import certifi; print(certifi.where())')"
+        for ca in /usr/local/share/host-ca/*.crt; do
+          [ -f "$$ca" ] || continue
+          grep -qxF "$$(sed -n 2p "$$ca")" "$$bundle" || cat "$$ca" >> "$$bundle"
+        done
+        exec /init
     environment:
       - TZ=Europe/Berlin
-      # Replaces the CA bundle Home Assistant ships, so it names the whole system bundle
-      - REQUESTS_CA_BUNDLE=/etc/ssl/host-certs/ca-certificates.crt
     labels:
       # infrastructure's certificate_check role restarts it when it replaces the root CA: Home Assistant builds its
       # SSL contexts at start
