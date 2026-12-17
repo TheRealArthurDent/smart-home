@@ -84,3 +84,15 @@ def test_home_assistant_gets_time_to_shut_down_cleanly():
     """With Docker's default 10 s, Home Assistant is killed before the recorder closes its SQLite database, and every
     restart logs an unclean shutdown."""
     assert service("homeassistant")["stop_grace_period"] == "2m"
+
+
+def test_home_assistant_trusts_the_private_root_ca():
+    """Home Assistant verifies the services behind infrastructure's nginx (Ollama on deepthought) against the host's
+    trust store, which holds the root CA (infrastructure's certificate_check role). REQUESTS_CA_BUNDLE replaces the
+    bundle Home Assistant ships, so it names the whole system bundle, not the root CA alone. The directory is mounted,
+    not the file, because update-ca-certificates replaces the file, which a file bind mount would not follow."""
+    homeassistant = service("homeassistant")
+    assert "/etc/ssl/certs:/etc/ssl/host-certs:ro" in homeassistant["volumes"]
+    assert "REQUESTS_CA_BUNDLE=/etc/ssl/host-certs/ca-certificates.crt" in homeassistant["environment"]
+    # Home Assistant builds its SSL contexts at start; certificate_check restarts it when the root CA changes
+    assert homeassistant["labels"]["root-ca.restart-on-change"] == "true"
