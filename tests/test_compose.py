@@ -2,6 +2,7 @@
 config files (#7)."""
 
 from pathlib import Path
+import subprocess
 
 import yaml
 
@@ -87,12 +88,54 @@ def test_home_assistant_gets_time_to_shut_down_cleanly():
 
 
 def test_home_assistant_trusts_the_private_root_ca():
-    """Home Assistant verifies the services behind infrastructure's nginx (Ollama on deepthought) against the host's
-    trust store, which holds the root CA (infrastructure's certificate_check role). REQUESTS_CA_BUNDLE replaces the
-    bundle Home Assistant ships, so it names the whole system bundle, not the root CA alone. The directory is mounted,
-    not the file, because update-ca-certificates replaces the file, which a file bind mount would not follow."""
+    """Home Assistant verifies the services behind infrastructure's nginx (Ollama on deepthought) against certifi's
+    bundle. At start, the entrypoint appends the host's local CAs (infrastructure's certificate_check role) to it.
+    REQUESTS_CA_BUNDLE would do the same, but requests lets it override verify=False, which broke fritzconnection
+    against the FRITZ!Box's self-signed certificate. The directory is mounted, not the file, because a file bind
+    mount wouldn't follow a replaced file."""
     homeassistant = service("homeassistant")
-    assert "/etc/ssl/certs:/etc/ssl/host-certs:ro" in homeassistant["volumes"]
-    assert "REQUESTS_CA_BUNDLE=/etc/ssl/host-certs/ca-certificates.crt" in homeassistant["environment"]
+    assert "/usr/local/share/ca-certificates:/usr/local/share/host-ca:ro" in homeassistant["volumes"]
+    assert not any(e.startswith("REQUESTS_CA_BUNDLE") for e in homeassistant["environment"])
+    assert homeassistant["entrypoint"][-1].rstrip().endswith("exec /init")
     # Home Assistant builds its SSL contexts at start; certificate_check restarts it when the root CA changes
     assert homeassistant["labels"]["root-ca.restart-on-change"] == "true"
+
+
+def run_entrypoint(tmp_path, bundle):
+    """Runs the entrypoint's script with python3 stubbed to name the given bundle, up to the exec."""
+    script = service("homeassistant")["entrypoint"][-1]
+    script = script.replace("$$", "$").replace("/usr/local/share/host-ca", str(tmp_path / "ca"))
+    script = script.replace("exec /init", "exit 0")
+    stub = tmp_path / "bin" / "python3"
+    stub.parent.mkdir(exist_ok=True)
+    stub.write_text(f"#!/bin/sh\necho {bundle}\n")
+    stub.chmod(0o755)
+    env = {"PATH": f"{stub.parent}:/usr/bin:/bin"}
+    return subprocess.run(["/bin/sh", "-c", script], env=env, capture_output=True, text=True, check=True)
+
+
+ROOT_CA = "-----BEGIN CERTIFICATE-----\nTESTROOTCA\n-----END CERTIFICATE-----\n"
+PUBLIC_CA = "-----BEGIN CERTIFICATE-----\nPUBLICCA\n-----END CERTIFICATE-----\n"
+
+
+def test_the_entrypoint_appends_the_host_cas_to_certifis_bundle_once(tmp_path):
+    """A restart keeps the container's files, so a second start must not append the CA again."""
+    (tmp_path / "ca").mkdir()
+    (tmp_path / "ca" / "home-root-ca.crt").write_text(ROOT_CA)
+    bundle = tmp_path / "cacert.pem"
+    bundle.write_text(PUBLIC_CA)
+
+    run_entrypoint(tmp_path, bundle)
+    run_entrypoint(tmp_path, bundle)
+
+    assert bundle.read_text() == PUBLIC_CA + ROOT_CA
+
+
+def test_the_entrypoint_starts_without_host_cas(tmp_path):
+    (tmp_path / "ca").mkdir()
+    bundle = tmp_path / "cacert.pem"
+    bundle.write_text(PUBLIC_CA)
+
+    run_entrypoint(tmp_path, bundle)
+
+    assert bundle.read_text() == PUBLIC_CA

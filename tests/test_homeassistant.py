@@ -71,8 +71,8 @@ def test_ui_state_lives_in_a_volume_and_the_repo_config_is_read_only():
         "./homeassistant-real:/config/real:ro",
         # !secret values, written by infrastructure's secrets role
         "/etc/docker/smart-home/secrets/homeassistant_secrets.yaml:/config/secrets.yaml:ro",
-        # The host's trust store with the root CA (test_compose.py)
-        "/etc/ssl/certs:/etc/ssl/host-certs:ro",
+        # The host's local CAs, for the entrypoint (test_compose.py)
+        "/usr/local/share/ca-certificates:/usr/local/share/host-ca:ro",
     ]
     assert "homeassistant-config" in compose()["volumes"]
 
